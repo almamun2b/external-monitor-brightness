@@ -22,7 +22,7 @@ from typing import Callable, Optional
 
 BRIGHTNESS_VCP = "10"
 INTERNAL_PREFIXES = ("edp", "lvds", "dsi")
-DEFAULT_STEP = 5
+DEFAULT_STEP = 1
 GAMMA_FLOOR = 0.15
 COMMAND_TIMEOUT = 20
 STATE_VERSION = 1

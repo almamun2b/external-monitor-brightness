@@ -2,7 +2,7 @@
 
 Adds an **External monitor** brightness slider directly below GNOME's native
 brightness slider in the top-right system menu, plus a top-bar icon with its
-own menu (slider and `±5%` items).
+own menu (slider and `±1%` items).
 
 ## How it works
 

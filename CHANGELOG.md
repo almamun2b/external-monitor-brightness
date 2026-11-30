@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- Keyboard shortcuts and the extension's Increase/Decrease items now adjust
+  brightness by 1 percentage point instead of 5.
+- The default CLI/GUI step is now 1 percentage point.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

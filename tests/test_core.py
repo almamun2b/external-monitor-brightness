@@ -53,6 +53,11 @@ def gamma_display():
     return core.Display(key="HDMI-1", label="HDMI-1 (software)", xrandr_output="HDMI-1")
 
 
+class DefaultTests(unittest.TestCase):
+    def test_default_step_is_one(self):
+        self.assertEqual(core.DEFAULT_STEP, 1)
+
+
 class ParsingTests(unittest.TestCase):
     def test_detect_skips_internal_panel_and_maps_connector(self):
         displays = core.parse_detect(DETECT_OUTPUT)

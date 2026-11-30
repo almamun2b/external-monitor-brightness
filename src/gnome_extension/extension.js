@@ -224,10 +224,10 @@ function createPanelButton() {
     panelLabel = created.label;
     panelButton.menu.addMenuItem(created.item);
 
-    const increase = new PopupMenu.PopupMenuItem('Increase 5%');
-    const decrease = new PopupMenu.PopupMenuItem('Decrease 5%');
-    increase.connect('activate', () => stepBrightness(5));
-    decrease.connect('activate', () => stepBrightness(-5));
+    const increase = new PopupMenu.PopupMenuItem('Increase 1%');
+    const decrease = new PopupMenu.PopupMenuItem('Decrease 1%');
+    increase.connect('activate', () => stepBrightness(1));
+    decrease.connect('activate', () => stepBrightness(-1));
     panelButton.menu.addMenuItem(increase);
     panelButton.menu.addMenuItem(decrease);
 

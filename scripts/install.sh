@@ -145,8 +145,8 @@ cli = sys.argv[1]
 schema = "org.gnome.settings-daemon.plugins.media-keys"
 custom = schema + ".custom-keybinding"
 wanted = {
-    "Brightness Up": (cli + " up 5", "<Control><Alt>Up"),
-    "Brightness Down": (cli + " down 5", "<Control><Alt>Down"),
+    "Brightness Up": (cli + " up 1", "<Control><Alt>Up"),
+    "Brightness Down": (cli + " down 1", "<Control><Alt>Down"),
 }
 
 
@@ -242,8 +242,8 @@ Done. Launch the GUI from the Applications menu or with:
 CLI examples:
   $BIN_DIR/brightness get
   $BIN_DIR/brightness set 60
-  $BIN_DIR/brightness up 5
-  $BIN_DIR/brightness down 5
+  $BIN_DIR/brightness up 1
+  $BIN_DIR/brightness down 1
 
 GNOME menu: look for the External monitor slider below the native brightness
 slider in the top-right menu, plus the brightness icon in the top bar.

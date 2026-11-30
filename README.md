@@ -41,8 +41,8 @@ If hardware control still fails, log out and back in once and make sure
 brightness list                 # detected external monitors
 brightness get                  # current brightness, e.g. 57%
 brightness set 60               # set to 60%
-brightness up 5                 # increase by 5 percentage points
-brightness down 5               # decrease by 5 percentage points
+brightness up 1                 # increase by 1 percentage point
+brightness down 1               # decrease by 1 percentage point
 brightness --json get           # machine-readable output
 brightness restore              # reapply saved values (used by autostart)
 ```
@@ -53,7 +53,7 @@ GUI and menu:
 - Open the top-right system menu: the **External monitor** slider sits below
   the native brightness slider.
 - Click the new brightness icon in the top bar for a separate slider and
-  `Increase/Decrease 5%` menu items.
+  `Increase/Decrease 1%` menu items.
 
 Options: `--display HDMI-1` (also accepts connector, model or DDC number),
 `--mode auto|ddc|gamma`, `--json`. `--mode gamma` forces software dimming;

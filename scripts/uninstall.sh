@@ -82,7 +82,15 @@ for path in paths:
     command = result.stdout.strip().strip("'") if result.returncode == 0 else ""
     if name in {"Brightness Up", "Brightness Down"}:
         continue
-    if command and (command.endswith("/brightness up 5") or command.endswith("/brightness down 5")):
+    if command and any(
+        command.endswith(suffix)
+        for suffix in (
+            "/brightness up 1",
+            "/brightness down 1",
+            "/brightness up 5",
+            "/brightness down 5",
+        )
+    ):
         continue
     kept.append(path)
 

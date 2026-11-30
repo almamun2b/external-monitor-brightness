@@ -28,6 +28,19 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("restore --wait 0", install)
         self.assertIn("--mode gamma set 100", install)
 
+    def test_keyboard_shortcuts_step_by_one(self):
+        install = (SCRIPTS / "install.sh").read_text()
+        self.assertIn('cli + " up 1"', install)
+        self.assertIn('cli + " down 1"', install)
+        self.assertNotIn('cli + " up 5"', install)
+        self.assertNotIn('cli + " down 5"', install)
+
+    def test_uninstaller_removes_old_and_new_shortcuts(self):
+        uninstall = (SCRIPTS / "uninstall.sh").read_text()
+        for value in ("/brightness up 1", "/brightness down 1",
+                      "/brightness up 5", "/brightness down 5"):
+            self.assertIn(value, uninstall)
+
     def test_uninstaller_resets_brightness_before_removal(self):
         uninstall = (SCRIPTS / "uninstall.sh").read_text()
         self.assertIn("--mode gamma set 100", uninstall)
