@@ -19,6 +19,28 @@ AUTOSTART_FILE="$HOME/.config/autostart/external-brightness-restore.desktop"
 if command -v gnome-extensions >/dev/null 2>&1; then
     gnome-extensions disable "$EXT_UUID" 2>/dev/null || true
 fi
+if command -v gsettings >/dev/null 2>&1; then
+    python3 - "$EXT_UUID" <<'PY' || echo "Warning: could not clear extension from gsettings." >&2
+import ast
+import subprocess
+import sys
+
+uuid = sys.argv[1]
+raw = subprocess.check_output(
+    ["gsettings", "get", "org.gnome.shell", "enabled-extensions"], text=True
+).strip()
+try:
+    enabled = ast.literal_eval(raw)
+except (ValueError, SyntaxError):
+    enabled = []
+enabled = [item for item in enabled if item != uuid]
+literal = "[" + ", ".join("'" + item + "'" for item in enabled) + "]"
+subprocess.run(
+    ["gsettings", "set", "org.gnome.shell", "enabled-extensions", literal],
+    check=True,
+)
+PY
+fi
 rm -rf "$EXT_DIR"
 rm -f "$AUTOSTART_FILE"
 

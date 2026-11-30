@@ -92,9 +92,32 @@ install -m 0644 "$PROJECT_DIR/gnome-extension/README.md" "$EXT_DIR/README.md"
 install -m 0644 "$PROJECT_DIR/brightness.py" "$EXT_DIR/brightness.py"
 sed -i "s/YOUR_GITHUB_USER/${CURRENT_USER}/g" "$EXT_DIR/metadata.json"
 if command -v gnome-extensions >/dev/null 2>&1; then
-    gnome-extensions enable "$EXT_UUID" || warn "Could not enable the extension automatically; enable it in the Extensions app."
+    gnome-extensions enable "$EXT_UUID" || true
+fi
+if command -v gsettings >/dev/null 2>&1; then
+    python3 - "$EXT_UUID" <<'PY' || warn "Could not record the extension in gsettings; enable it in the Extensions app."
+import ast
+import subprocess
+import sys
+
+uuid = sys.argv[1]
+raw = subprocess.check_output(
+    ["gsettings", "get", "org.gnome.shell", "enabled-extensions"], text=True
+).strip()
+try:
+    enabled = ast.literal_eval(raw)
+except (ValueError, SyntaxError):
+    enabled = []
+if uuid not in enabled:
+    enabled.append(uuid)
+    literal = "[" + ", ".join("'" + item + "'" for item in enabled) + "]"
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.shell", "enabled-extensions", literal],
+        check=True,
+    )
+PY
 else
-    warn "gnome-extensions not found; enable the extension manually."
+    warn "gsettings not found; enable the extension manually."
 fi
 cat > "$AUTOSTART_FILE" <<EOF
 [Desktop Entry]
