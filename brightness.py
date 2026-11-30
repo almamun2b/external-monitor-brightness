@@ -8,6 +8,7 @@ fallback to xrandr gamma adjustment. Laptop panels (eDP/LVDS/DSI) are ignored.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
@@ -15,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from typing import Callable, Optional
 
@@ -26,6 +28,7 @@ GAMMA_FLOOR = 0.15
 COMMAND_TIMEOUT = 20
 STATE_VERSION = 1
 STATE_PATH = os.path.expanduser("~/.config/external-brightness/state.json")
+DDC_LOCK_PATH = os.path.expanduser("~/.cache/external-brightness/ddc.lock")
 
 
 class BrightnessError(RuntimeError):
@@ -71,6 +74,18 @@ def clamp_brightness(value: int) -> int:
 def short(message: object, limit: int = 160) -> str:
     text = " ".join(str(message).split())
     return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
+@contextmanager
+def ddc_lock():
+    """Serialize ddcutil calls from the CLI, GUI and Shell extension."""
+    os.makedirs(os.path.dirname(DDC_LOCK_PATH), exist_ok=True)
+    with open(DDC_LOCK_PATH, "a+") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def load_state(path: Optional[str] = None) -> dict:
@@ -261,12 +276,14 @@ class DdcBackend(Backend):
 
     def _run(self, display: Display, *arguments: str) -> str:
         command = ["ddcutil", *self._selection(display), *arguments]
-        return run_command(command)
+        with ddc_lock():
+            return run_command(command)
 
     def displays(self) -> list:
         if not shutil.which("ddcutil"):
             raise BrightnessError("ddcutil is not installed")
-        return parse_detect(run_command(["ddcutil", "detect", "--verbose"]))
+        with ddc_lock():
+            return parse_detect(run_command(["ddcutil", "detect", "--verbose"]))
 
     def get_raw(self, display: Display) -> tuple:
         output = self._run(display, "getvcp", BRIGHTNESS_VCP, "--brief")
@@ -323,10 +340,20 @@ def discover() -> tuple:
     """Return (external displays, warnings)."""
     warnings: list = []
     ddc_displays: list = []
-    try:
-        ddc_displays = DdcBackend().displays()
-    except BrightnessError as exc:
-        warnings.append(f"DDC/CI unavailable: {short(exc)}")
+    last_error: Optional[BrightnessError] = None
+    for attempt in range(3):
+        try:
+            ddc_displays = DdcBackend().displays()
+            if ddc_displays:
+                break
+        except BrightnessError as exc:
+            last_error = exc
+        if attempt < 2:
+            time.sleep(0.25)
+    if not ddc_displays:
+        warnings.append(
+            f"DDC/CI unavailable: {short(last_error) if last_error else 'no display detected'}"
+        )
 
     gamma_displays: list = []
     try:
@@ -356,6 +383,9 @@ def find_display(displays: list, selector: Optional[str] = None) -> Display:
     if not displays:
         raise BrightnessError("No external monitor found")
     if selector is None:
+        for display in displays:
+            if display.ddc_number is not None:
+                return display
         return displays[0]
 
     needle = selector.strip().lower()

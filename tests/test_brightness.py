@@ -81,6 +81,25 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(core.xrandr_name_from_drm("card0-HDMI-A-1"), "HDMI-1")
         self.assertEqual(core.xrandr_name_from_drm("card0-DP-1"), "DP-1")
 
+    def test_find_display_prefers_ddc_when_unspecified(self):
+        ddc = core.parse_detect(DETECT_OUTPUT)
+        chosen = core.find_display([gamma_display()] + ddc)
+        self.assertIs(chosen, ddc[0])
+
+    def test_discover_retries_ddc_detection(self):
+        ddc = core.parse_detect(DETECT_OUTPUT)
+        with mock.patch.object(core.time, "sleep"):
+            with mock.patch.object(
+                core.DdcBackend,
+                "displays",
+                side_effect=[core.BrightnessError("busy"), ddc],
+            ) as detect:
+                with mock.patch.object(core.GammaBackend, "displays", return_value=[]):
+                    displays, warnings = core.discover()
+        self.assertEqual(detect.call_count, 2)
+        self.assertEqual(len(displays), 1)
+        self.assertEqual(warnings, [])
+
     def test_discover_merges_single_ddc_display_with_gamma_output(self):
         ddc = core.parse_detect(DETECT_OUTPUT)
         ddc[0].xrandr_output = None

@@ -22,9 +22,11 @@ let updating = false;
 let debounceId = null;
 let quickItem = null;
 let quickSlider = null;
+let quickSliderSignal = null;
 let quickLabel = null;
 let panelButton = null;
 let panelSlider = null;
+let panelSliderSignal = null;
 let panelLabel = null;
 let menuSignals = [];
 
@@ -80,11 +82,25 @@ function applyState(state, error) {
     const actual = Math.max(0, Math.min(100, Number(state.value) || 0));
     const percent = Math.max(MIN_BRIGHTNESS, actual);
     const sliderValue = (percent - MIN_BRIGHTNESS) / (100 - MIN_BRIGHTNESS);
+
+    // A stale debounced change or a late notify::value must never write a
+    // programmatic slider update back to the monitor.
+    if (debounceId !== null) {
+        GLib.source_remove(debounceId);
+        debounceId = null;
+    }
+    const assign = (slider, signalId) => {
+        if (!slider)
+            return;
+        if (signalId !== null)
+            slider.handler_block(signalId);
+        slider.value = sliderValue;
+        if (signalId !== null)
+            slider.handler_unblock(signalId);
+    };
     updating = true;
-    if (quickSlider)
-        quickSlider.value = sliderValue;
-    if (panelSlider)
-        panelSlider.value = sliderValue;
+    assign(quickSlider, quickSliderSignal);
+    assign(panelSlider, panelSliderSignal);
     updating = false;
 
     const mode = state.mode_label || (state.mode === 'ddc' ? 'Hardware DDC/CI' : 'Software gamma');
@@ -121,7 +137,7 @@ function createSliderItem(title) {
     });
     const box = new St.BoxLayout({ vertical: true, x_expand: true });
     const label = new St.Label({ text: title });
-    const slider = new Slider.Slider(0.5);
+    const slider = new Slider.Slider(1.0);
     slider.accessible_name = title;
 
     box.add_child(label);
@@ -129,14 +145,12 @@ function createSliderItem(title) {
     item.add(icon);
     item.add_child(box);
 
-    item.connect('button-press-event', (actor, event) => slider.startDragging(event));
     item.connect('key-press-event', (actor, event) => slider.emit('key-press-event', event));
-    item.connect('scroll-event', (actor, event) => slider.emit('scroll-event', event));
-    slider.connect('notify::value', () => {
+    const signalId = slider.connect('notify::value', () => {
         if (!updating)
             setValue(slider.value);
     });
-    return { item, slider, label };
+    return { item, slider, label, signalId };
 }
 
 function watchMenu(menu) {
@@ -156,6 +170,7 @@ function injectQuickSettings() {
     const created = createSliderItem('External monitor');
     quickItem = created.item;
     quickSlider = created.slider;
+    quickSliderSignal = created.signalId;
     quickLabel = created.label;
     brightness.menu.addMenuItem(quickItem, 1);
     watchMenu(brightness.menu);
@@ -168,10 +183,11 @@ function createPanelButton() {
         icon_name: 'display-brightness-symbolic',
         style_class: 'system-status-icon',
     });
-    panelButton.actor.add_child(icon);
+    panelButton.add_child(icon);
 
     const created = createSliderItem('External monitor');
     panelSlider = created.slider;
+    panelSliderSignal = created.signalId;
     panelLabel = created.label;
     panelButton.menu.addMenuItem(created.item);
 
@@ -220,6 +236,7 @@ function disable() {
         quickItem.destroy();
         quickItem = null;
         quickSlider = null;
+        quickSliderSignal = null;
         quickLabel = null;
     }
     if (panelButton) {
@@ -227,6 +244,7 @@ function disable() {
         panelButton.destroy();
         panelButton = null;
         panelSlider = null;
+        panelSliderSignal = null;
         panelLabel = null;
     }
 }

@@ -34,6 +34,14 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("SLIDER_GAP", extension)
         self.assertIn("margin-top", extension)
 
+    def test_extension_does_not_echo_programmatic_slider_changes(self):
+        extension = (ROOT / "gnome-extension" / "extension.js").read_text()
+        self.assertIn("handler_block", extension)
+        self.assertIn("handler_unblock", extension)
+        self.assertNotIn("connect('scroll-event'", extension)
+        self.assertNotIn("item.connect('button-press-event'", extension)
+        self.assertIn("new Slider.Slider(1.0)", extension)
+
     def test_brightness_floor_is_enforced_in_all_frontends(self):
         core = (ROOT / "brightness.py").read_text()
         gui = (ROOT / "brightness-gui.py").read_text()
