@@ -29,6 +29,11 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("--mode gamma set 100", uninstall)
         self.assertIn("Brightness was reset to 100%", uninstall)
 
+    def test_extension_adds_gap_before_slider(self):
+        extension = (ROOT / "gnome-extension" / "extension.js").read_text()
+        self.assertIn("SLIDER_GAP", extension)
+        self.assertIn("margin-top", extension)
+
     def test_runtime_packages_are_declared(self):
         install = (ROOT / "install.sh").read_text()
         control = (ROOT / "debian" / "control").read_text()

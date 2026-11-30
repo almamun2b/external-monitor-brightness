@@ -14,6 +14,7 @@ const Me = ExtensionUtils.getCurrentExtension();
 const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const STATUS_ROLE = 'externalBrightness';
 const DEBOUNCE_MS = 180;
+const SLIDER_GAP = 'margin-top: 10px;';
 
 let enabled = false;
 let updating = false;
@@ -110,6 +111,7 @@ function stepBrightness(delta) {
 
 function createSliderItem(title) {
     const item = new PopupMenu.PopupBaseMenuItem({ activate: false });
+    item.style = SLIDER_GAP;
     const icon = new St.Icon({
         icon_name: 'display-brightness-symbolic',
         style_class: 'popup-menu-icon',
