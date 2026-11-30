@@ -1,0 +1,227 @@
+/* External Monitor Brightness - GNOME Shell 42 extension
+ * Adds a slider to the system menu and a top-bar icon with its own menu.
+ * All work is delegated to the bundled brightness.py CLI.
+ */
+
+const { GLib, Gio, St } = imports.gi;
+const Main = imports.ui.main;
+const PanelMenu = imports.ui.panelMenu;
+const PopupMenu = imports.ui.popupMenu;
+const Slider = imports.ui.slider;
+const ExtensionUtils = imports.misc.extensionUtils;
+
+const Me = ExtensionUtils.getCurrentExtension();
+const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
+const STATUS_ROLE = 'externalBrightness';
+const DEBOUNCE_MS = 180;
+
+let enabled = false;
+let updating = false;
+let debounceId = null;
+let quickItem = null;
+let quickSlider = null;
+let quickLabel = null;
+let panelButton = null;
+let panelSlider = null;
+let panelLabel = null;
+let menuSignals = [];
+
+function runCli(argumentsList, callback) {
+    if (!enabled) {
+        return;
+    }
+
+    const argv = ['python3', CLI, '--json'].concat(argumentsList);
+    let process;
+    try {
+        process = new Gio.Subprocess({
+            argv,
+            flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
+        });
+        process.init(null);
+    } catch (error) {
+        logError(error, 'External Monitor Brightness: cannot start CLI');
+        callback(null, String(error));
+        return;
+    }
+
+    process.communicate_utf8_async(null, null, (source, result) => {
+        try {
+            const [, stdout, stderr] = source.communicate_utf8_finish(result);
+            if (!source.get_successful()) {
+                callback(null, (stderr || 'CLI failed').trim());
+                return;
+            }
+            callback(JSON.parse(stdout.trim()), null);
+        } catch (error) {
+            logError(error, 'External Monitor Brightness: CLI error');
+            callback(null, String(error));
+        }
+    });
+}
+
+function setLabels(text) {
+    if (quickLabel)
+        quickLabel.text = `External monitor: ${text}`;
+    if (panelLabel)
+        panelLabel.text = `External monitor: ${text}`;
+}
+
+function applyState(state, error) {
+    if (!enabled)
+        return;
+    if (error || !state) {
+        setLabels(error || 'Unavailable');
+        return;
+    }
+
+    const percent = Math.max(0, Math.min(100, Number(state.value) || 0));
+    updating = true;
+    if (quickSlider)
+        quickSlider.value = percent / 100;
+    if (panelSlider)
+        panelSlider.value = percent / 100;
+    updating = false;
+
+    const mode = state.mode_label || (state.mode === 'ddc' ? 'Hardware DDC/CI' : 'Software gamma');
+    setLabels(`${percent}% · ${mode}`);
+}
+
+function refresh() {
+    runCli(['get'], applyState);
+}
+
+function setValue(value) {
+    const percent = Math.round(value * 100);
+    if (debounceId !== null) {
+        GLib.source_remove(debounceId);
+        debounceId = null;
+    }
+    debounceId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DEBOUNCE_MS, () => {
+        debounceId = null;
+        runCli(['set', String(percent)], applyState);
+        return GLib.SOURCE_REMOVE;
+    });
+}
+
+function stepBrightness(delta) {
+    runCli([delta >= 0 ? 'up' : 'down', String(Math.abs(delta))], applyState);
+}
+
+function createSliderItem(title) {
+    const item = new PopupMenu.PopupBaseMenuItem({ activate: false });
+    const icon = new St.Icon({
+        icon_name: 'display-brightness-symbolic',
+        style_class: 'popup-menu-icon',
+    });
+    const box = new St.BoxLayout({ vertical: true, x_expand: true });
+    const label = new St.Label({ text: title });
+    const slider = new Slider.Slider(0.5);
+    slider.accessible_name = title;
+
+    box.add_child(label);
+    box.add_child(slider);
+    item.add(icon);
+    item.add_child(box);
+
+    item.connect('button-press-event', (actor, event) => slider.startDragging(event));
+    item.connect('key-press-event', (actor, event) => slider.emit('key-press-event', event));
+    item.connect('scroll-event', (actor, event) => slider.emit('scroll-event', event));
+    slider.connect('notify::value', () => {
+        if (!updating)
+            setValue(slider.value);
+    });
+    return { item, slider, label };
+}
+
+function watchMenu(menu) {
+    const id = menu.connect('open-state-changed', (source, open) => {
+        if (open)
+            refresh();
+    });
+    menuSignals.push([menu, id]);
+}
+
+function injectQuickSettings() {
+    const aggregate = Main.panel.statusArea.aggregateMenu;
+    const brightness = aggregate && aggregate._brightness;
+    if (!brightness || !brightness.menu)
+        return false;
+
+    const created = createSliderItem('External monitor');
+    quickItem = created.item;
+    quickSlider = created.slider;
+    quickLabel = created.label;
+    brightness.menu.addMenuItem(quickItem, 1);
+    watchMenu(brightness.menu);
+    return true;
+}
+
+function createPanelButton() {
+    panelButton = new PanelMenu.Button(0.0, 'External Monitor Brightness', false);
+    const icon = new St.Icon({
+        icon_name: 'display-brightness-symbolic',
+        style_class: 'system-status-icon',
+    });
+    panelButton.actor.add_child(icon);
+
+    const created = createSliderItem('External monitor');
+    panelSlider = created.slider;
+    panelLabel = created.label;
+    panelButton.menu.addMenuItem(created.item);
+
+    const increase = new PopupMenu.PopupMenuItem('Increase 5%');
+    const decrease = new PopupMenu.PopupMenuItem('Decrease 5%');
+    increase.connect('activate', () => stepBrightness(5));
+    decrease.connect('activate', () => stepBrightness(-5));
+    panelButton.menu.addMenuItem(increase);
+    panelButton.menu.addMenuItem(decrease);
+
+    Main.panel.addToStatusArea(STATUS_ROLE, panelButton);
+    watchMenu(panelButton.menu);
+}
+
+function enable() {
+    enabled = true;
+    try {
+        injectQuickSettings();
+    } catch (error) {
+        logError(error, 'External Monitor Brightness: system menu unavailable');
+    }
+    try {
+        createPanelButton();
+    } catch (error) {
+        logError(error, 'External Monitor Brightness: panel icon unavailable');
+    }
+    refresh();
+}
+
+function disable() {
+    enabled = false;
+    if (debounceId !== null) {
+        GLib.source_remove(debounceId);
+        debounceId = null;
+    }
+    for (const [object, id] of menuSignals) {
+        try {
+            object.disconnect(id);
+        } catch (error) {
+            logError(error, 'External Monitor Brightness: signal cleanup');
+        }
+    }
+    menuSignals = [];
+
+    if (quickItem) {
+        quickItem.destroy();
+        quickItem = null;
+        quickSlider = null;
+        quickLabel = null;
+    }
+    if (panelButton) {
+        Main.panel.statusArea[STATUS_ROLE] = null;
+        panelButton.destroy();
+        panelButton = null;
+        panelSlider = null;
+        panelLabel = null;
+    }
+}

@@ -1,0 +1,104 @@
+# External Monitor Brightness (Ubuntu / GNOME)
+
+A small app for increasing and decreasing the brightness of **external**
+monitors. It uses DDC/CI through `ddcutil` for real hardware brightness and
+automatically falls back to `xrandr` gamma dimming when DDC/CI is unavailable.
+The laptop panel is never touched.
+
+It ships:
+
+- a CLI (`brightness`),
+- a GTK GUI (`brightness-gui`),
+- a GNOME Shell 42 extension that adds a slider **directly below Ubuntu's
+  native brightness slider** in the top-right system menu, plus a top-bar icon
+  with its own menu,
+- GNOME shortcuts `Ctrl+Alt+Up` / `Ctrl+Alt+Down`,
+- automatic saving/restoring of brightness per monitor after reboot/login.
+
+## Install from source
+
+```bash
+chmod +x install.sh
+./install.sh
+```
+
+The installer installs `ddcutil` if needed, configures i2c permissions,
+installs the CLI/GUI wrappers and desktop launcher, enables the Shell
+extension, installs the login restore entry, and adds the keyboard shortcuts
+without disturbing existing custom shortcuts.
+
+If hardware control still fails, log out and back in once and make sure
+**DDC/CI** is enabled in the monitor's on-screen menu.
+
+## Usage
+
+```bash
+brightness list                 # detected external monitors
+brightness get                  # current brightness, e.g. 57%
+brightness set 60               # set to 60%
+brightness up 5                 # increase by 5 percentage points
+brightness down 5               # decrease by 5 percentage points
+brightness --json get           # machine-readable output
+brightness restore              # reapply saved values (used by autostart)
+```
+
+GUI and menu:
+
+- Launch `brightness-gui` from the Applications menu.
+- Open the top-right system menu: the **External monitor** slider sits below
+  the native brightness slider.
+- Click the new brightness icon in the top bar for a separate slider and
+  `Increase/Decrease 5%` menu items.
+
+Options: `--display HDMI-1` (also accepts connector, model or DDC number),
+`--mode auto|ddc|gamma`, `--json`. `--mode gamma` forces software dimming;
+`--mode ddc` forces hardware control and fails if unsupported.
+
+## Saved state
+
+Brightness is saved per monitor in:
+
+```text
+~/.config/external-brightness/state.json
+```
+
+Monitors are identified by EDID manufacturer/model/serial when available,
+otherwise by connector name. The value is saved after every change made by
+the CLI, GUI, hotkeys or Shell extension. An autostart entry runs
+`brightness restore --wait 15` at login, so gamma dimming (which is
+per-session) and hardware values are reapplied automatically.
+
+Uninstalling removes the app, extension, shortcuts and autostart entry but
+keeps `state.json` so a reinstall keeps your chosen brightness levels.
+
+## Hardware vs software mode
+
+- **Hardware DDC/CI** changes the monitor's real backlight setting.
+- **Software gamma** dims the image and reduces contrast; it is used only
+  when DDC/CI is missing or fails, and the GUI/CLI/menu label it clearly.
+
+Some USB-C adapters, docks and monitors with DDC/CI disabled in their OSD
+block hardware control. Brightness is a 0–100 percentage; DDC values are
+scaled to the monitor's reported maximum (usually 100).
+
+## Distribution
+
+- **GitHub**: source repository with tagged releases.
+- **GNOME Extensions**: `./build-extension-zip.sh YOUR_GITHUB_USER` builds a
+  self-contained upload zip (the extension bundles its own CLI copy).
+- **Ubuntu PPA / `.deb`**: `./build-deb.sh` builds a local package; see
+  `PUBLISHING.md` for PPA upload steps.
+
+Licensed under the MIT License — see `LICENSE`.
+
+## Development / tests
+
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m py_compile brightness.py brightness-gui.py gnome-extension/brightness.py
+bash -n install.sh uninstall.sh build-extension-zip.sh build-deb.sh
+node --check gnome-extension/extension.js
+```
+
+After editing `brightness.py`, re-copy it to `gnome-extension/brightness.py`.
+See `CONTRIBUTING.md` and `PUBLISHING.md` for details.

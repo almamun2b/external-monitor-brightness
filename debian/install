@@ -1,0 +1,9 @@
+brightness.py usr/lib/external-monitor-brightness/
+brightness-gui.py usr/lib/external-monitor-brightness/
+packaging/bin/external-brightness usr/bin/
+packaging/bin/external-brightness-gui usr/bin/
+gnome-extension/extension.js usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
+gnome-extension/metadata.json usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
+gnome-extension/README.md usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
+brightness.py usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
+packaging/autostart/external-brightness-restore.desktop etc/xdg/autostart/

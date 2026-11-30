@@ -1,0 +1,38 @@
+# GNOME Shell extension
+
+Adds an **External monitor** brightness slider directly below GNOME's native
+brightness slider in the top-right system menu, plus a top-bar icon with its
+own menu (slider and `±5%` items).
+
+## How it works
+
+The extension contains its own copy of `brightness.py` and calls it with
+`python3 <extension-dir>/brightness.py --json <command>`. It uses:
+
+- DDC/CI via `ddcutil` when available (real hardware brightness);
+- `xrandr --brightness` as an automatic software fallback.
+
+Hardware control additionally needs `ddcutil` installed and DDC/CI enabled in
+the monitor's OSD. Without `ddcutil`, the slider still works using software
+dimming. Brightness changes are saved by the CLI and restored at login by the
+main app's autostart entry.
+
+## Install from this repository
+
+Run `../install.sh` from the repository root. It copies this folder into
+`~/.local/share/gnome-shell/extensions/`, substitutes the `YOUR_GITHUB_USER`
+placeholder in `metadata.json` with your username, and enables the extension.
+
+To enable/disable manually:
+
+```bash
+gnome-extensions enable external-brightness@YOUR_GITHUB_USER
+gnome-extensions disable external-brightness@YOUR_GITHUB_USER
+```
+
+## Notes
+
+- Pinned to GNOME Shell 42. The system-menu injection uses a private Shell
+  API; if it fails after a Shell update, the top-bar icon still works.
+- This folder is also the artifact uploaded to extensions.gnome.org. Keep
+  `brightness.py` in sync with the repository root before building a release.

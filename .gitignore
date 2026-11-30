@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.tmp
+build/
+dist/
+*.deb
+*.dsc
+*.tar.gz
+*.tar.xz
+*.changes
+*.upload
+debian/external-monitor-brightness/
+debian/tmp/
+.firecrawl/
