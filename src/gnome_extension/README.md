@@ -44,6 +44,7 @@ gnome-extensions disable external-brightness@YOUR_GITHUB_USER
 
 - Pinned to GNOME Shell 42. The system-menu injection uses a private Shell
   API; if it fails after a Shell update, the top-bar icon still works.
+- Left/Right arrow keys on the extension slider move brightness by 1%.
 - This folder is also the source for the extensions.gnome.org artifact. Keep
   `brightness.py` in sync with `src/external_brightness/core.py` before
   building a release; `make check` verifies this automatically.

@@ -3,7 +3,7 @@
  * All work is delegated to the bundled brightness.py CLI.
  */
 
-const { GLib, Gio, St } = imports.gi;
+const { Clutter, GLib, Gio, GObject, St } = imports.gi;
 const Main = imports.ui.main;
 const PanelMenu = imports.ui.panelMenu;
 const PopupMenu = imports.ui.popupMenu;
@@ -16,6 +16,21 @@ const STATUS_ROLE = 'externalBrightness';
 const DEBOUNCE_MS = 180;
 const RETRY_MS = 2000;
 const SPACER_HEIGHT = 10;
+
+// GNOME's stock slider uses a 10% arrow-key step. This extension uses 1%.
+const StepSlider = GObject.registerClass(
+    class StepSlider extends Slider.Slider {
+        vfunc_key_press_event(event) {
+            const key = event.keyval;
+            if (key === Clutter.KEY_Left || key === Clutter.KEY_Right) {
+                const delta = key === Clutter.KEY_Right ? 0.01 : -0.01;
+                this.value = Math.max(0, Math.min(this.value + delta, this._maxValue));
+                return Clutter.EVENT_STOP;
+            }
+            return super.vfunc_key_press_event(event);
+        }
+    }
+);
 
 let enabled = false;
 let updating = false;
@@ -164,7 +179,7 @@ function createSliderItem(title) {
     });
     const box = new St.BoxLayout({ vertical: true, x_expand: true });
     const label = new St.Label({ text: title });
-    const slider = new Slider.Slider(1.0);
+    const slider = new StepSlider(1.0);
     slider.accessible_name = title;
 
     box.add_child(label);
