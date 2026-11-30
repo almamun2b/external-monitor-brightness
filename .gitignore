@@ -11,4 +11,9 @@ dist/
 *.upload
 debian/external-monitor-brightness/
 debian/tmp/
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/*.debhelper.log
+debian/*.substvars
+debian/files
 .firecrawl/
