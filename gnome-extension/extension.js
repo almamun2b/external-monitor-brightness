@@ -15,17 +15,19 @@ const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const STATUS_ROLE = 'externalBrightness';
 const DEBOUNCE_MS = 180;
 const RETRY_MS = 2000;
-const SLIDER_GAP = 'margin-top: 10px;';
+const SPACER_HEIGHT = 10;
 
 let enabled = false;
 let updating = false;
 let debounceId = null;
 let retryId = null;
+let quickSpacer = null;
 let quickItem = null;
 let quickSlider = null;
 let quickSliderSignal = null;
 let quickLabel = null;
 let panelButton = null;
+let panelSpacer = null;
 let panelSlider = null;
 let panelSliderSignal = null;
 let panelLabel = null;
@@ -77,7 +79,7 @@ function applyState(state, error) {
         return;
     if (error || !state) {
         if (error)
-            logError(error, 'External Monitor Brightness: CLI error');
+            log(`External Monitor Brightness: CLI error: ${error}`);
         setLabels('Syncing…');
         if (retryId !== null)
             GLib.source_remove(retryId);
@@ -107,10 +109,10 @@ function applyState(state, error) {
         if (!slider)
             return;
         if (signalId !== null)
-            slider.handler_block(signalId);
+            slider.block_signal_handler(signalId);
         slider.value = sliderValue;
         if (signalId !== null)
-            slider.handler_unblock(signalId);
+            slider.unblock_signal_handler(signalId);
     };
     updating = true;
     assign(quickSlider, quickSliderSignal);
@@ -142,9 +144,20 @@ function stepBrightness(delta) {
     runCli([delta >= 0 ? 'up' : 'down', String(Math.abs(delta))], applyState);
 }
 
+function createSpacer() {
+    const spacer = new PopupMenu.PopupBaseMenuItem({
+        reactive: false,
+        activate: false,
+        can_focus: false,
+        hover: false,
+    });
+    spacer.style = 'padding: 0; border: 0;';
+    spacer.height = SPACER_HEIGHT;
+    return spacer;
+}
+
 function createSliderItem(title) {
     const item = new PopupMenu.PopupBaseMenuItem({ activate: false });
-    item.style = SLIDER_GAP;
     const icon = new St.Icon({
         icon_name: 'display-brightness-symbolic',
         style_class: 'popup-menu-icon',
@@ -181,12 +194,15 @@ function injectQuickSettings() {
     if (!brightness || !brightness.menu)
         return false;
 
+    quickSpacer = createSpacer();
+    brightness.menu.addMenuItem(quickSpacer, 1);
+
     const created = createSliderItem('External monitor');
     quickItem = created.item;
     quickSlider = created.slider;
     quickSliderSignal = created.signalId;
     quickLabel = created.label;
-    brightness.menu.addMenuItem(quickItem, 1);
+    brightness.menu.addMenuItem(quickItem, 2);
     watchMenu(brightness.menu);
     return true;
 }
@@ -198,6 +214,9 @@ function createPanelButton() {
         style_class: 'system-status-icon',
     });
     panelButton.add_child(icon);
+
+    panelSpacer = createSpacer();
+    panelButton.menu.addMenuItem(panelSpacer);
 
     const created = createSliderItem('External monitor');
     panelSlider = created.slider;
@@ -250,6 +269,10 @@ function disable() {
     }
     menuSignals = [];
 
+    if (quickSpacer) {
+        quickSpacer.destroy();
+        quickSpacer = null;
+    }
     if (quickItem) {
         quickItem.destroy();
         quickItem = null;
@@ -261,6 +284,7 @@ function disable() {
         Main.panel.statusArea[STATUS_ROLE] = null;
         panelButton.destroy();
         panelButton = null;
+        panelSpacer = null;
         panelSlider = null;
         panelSliderSignal = null;
         panelLabel = null;

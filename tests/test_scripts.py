@@ -31,13 +31,19 @@ class ScriptTests(unittest.TestCase):
 
     def test_extension_adds_gap_before_slider(self):
         extension = (ROOT / "gnome-extension" / "extension.js").read_text()
-        self.assertIn("SLIDER_GAP", extension)
-        self.assertIn("margin-top", extension)
+        self.assertIn("SPACER_HEIGHT = 10", extension)
+        self.assertIn("function createSpacer()", extension)
+        self.assertIn("spacer.height = SPACER_HEIGHT", extension)
+        self.assertIn("addMenuItem(quickSpacer, 1)", extension)
+        self.assertIn("addMenuItem(quickItem, 2)", extension)
 
     def test_extension_does_not_echo_programmatic_slider_changes(self):
         extension = (ROOT / "gnome-extension" / "extension.js").read_text()
-        self.assertIn("handler_block", extension)
-        self.assertIn("handler_unblock", extension)
+        self.assertIn("block_signal_handler", extension)
+        self.assertIn("unblock_signal_handler", extension)
+        self.assertNotIn("handler_block", extension)
+        self.assertNotIn("handler_unblock", extension)
+        self.assertIn("External Monitor Brightness: CLI error", extension)
         self.assertNotIn("connect('scroll-event'", extension)
         self.assertNotIn("item.connect('button-press-event'", extension)
         self.assertIn("new Slider.Slider(1.0)", extension)
