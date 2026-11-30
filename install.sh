@@ -8,6 +8,7 @@ BIN_DIR="$HOME/.local/bin"
 LIB_DIR="$HOME/.local/lib/external-brightness"
 DESKTOP_DIR="$HOME/.local/share/applications"
 DESKTOP_FILE="$DESKTOP_DIR/external-brightness.desktop"
+STATE_FILE="$HOME/.config/external-brightness/state.json"
 UDEV_RULE="/etc/udev/rules.d/60-i2c-brightness.rules"
 
 say() { printf '\n==> %s\n' "$*"; }
@@ -221,6 +222,15 @@ fi
 say "Verifying"
 "$BIN_DIR/brightness" list || warn "No display detected yet; check ddcutil detect and the monitor's DDC/CI setting."
 "$BIN_DIR/brightness" get || warn "Reading brightness failed; try '$BIN_DIR/brightness --mode gamma get'."
+
+say "Restoring brightness"
+if [[ -f "$STATE_FILE" ]]; then
+    "$BIN_DIR/brightness" restore --wait 0 || warn "Could not restore saved brightness; set it with '$BIN_DIR/brightness set 100'."
+else
+    "$BIN_DIR/brightness" set 100 || warn "Could not set hardware brightness; software mode will be used."
+    "$BIN_DIR/brightness" --mode gamma set 100 || warn "Could not set software brightness."
+    echo "No saved brightness found; initialized 100%."
+fi
 
 cat <<EOF
 

@@ -19,6 +19,16 @@ class ScriptTests(unittest.TestCase):
         self.assertIn('f"{custom}:{path}"', uninstall)
         self.assertNotIn('f"{custom}:{path}/"', uninstall)
 
+    def test_installer_restores_brightness_after_setup(self):
+        install = (ROOT / "install.sh").read_text()
+        self.assertIn("restore --wait 0", install)
+        self.assertIn("--mode gamma set 100", install)
+
+    def test_uninstaller_resets_brightness_before_removal(self):
+        uninstall = (ROOT / "uninstall.sh").read_text()
+        self.assertIn("--mode gamma set 100", uninstall)
+        self.assertIn("Brightness was reset to 100%", uninstall)
+
 
 if __name__ == "__main__":
     unittest.main()

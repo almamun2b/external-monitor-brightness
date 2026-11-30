@@ -25,7 +25,8 @@ chmod +x install.sh
 The installer installs `ddcutil` if needed, configures i2c permissions,
 installs the CLI/GUI wrappers and desktop launcher, enables the Shell
 extension, installs the login restore entry, and adds the keyboard shortcuts
-without disturbing existing custom shortcuts.
+without disturbing existing custom shortcuts. It then restores your saved
+brightness, or initializes 100% on a fresh install.
 
 If hardware control still fails, log out and back in once and make sure
 **DDC/CI** is enabled in the monitor's on-screen menu.
@@ -68,8 +69,9 @@ the CLI, GUI, hotkeys or Shell extension. An autostart entry runs
 `brightness restore --wait 15` at login, so gamma dimming (which is
 per-session) and hardware values are reapplied automatically.
 
-Uninstalling removes the app, extension, shortcuts and autostart entry but
-keeps `state.json` so a reinstall keeps your chosen brightness levels.
+Uninstalling resets both hardware and gamma brightness to 100%, then removes
+the app, extension, shortcuts and autostart entry. It keeps `state.json` so a
+reinstall restores your chosen brightness levels.
 
 ## Hardware vs software mode
 

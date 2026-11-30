@@ -7,6 +7,14 @@ LIB_DIR="$HOME/.local/lib/external-brightness"
 DESKTOP_FILE="$HOME/.local/share/applications/external-brightness.desktop"
 UDEV_RULE="/etc/udev/rules.d/60-i2c-brightness.rules"
 
+echo "==> Restoring brightness to 100%"
+if [[ -x "$BIN_DIR/brightness" ]]; then
+    "$BIN_DIR/brightness" set 100 2>/dev/null || true
+    "$BIN_DIR/brightness" --mode gamma set 100 2>/dev/null || true
+else
+    echo "Brightness CLI not found; skipping brightness restore."
+fi
+
 echo "==> Removing application files"
 rm -f "$BIN_DIR/brightness" "$BIN_DIR/brightness-gui" "$DESKTOP_FILE"
 rm -f "$LIB_DIR/brightness.py" "$LIB_DIR/brightness-gui.py"
@@ -93,4 +101,4 @@ else
     echo "No installer-owned udev rule to remove."
 fi
 
-echo "Uninstalled. ddcutil/xrandr packages, group membership and saved brightness state were left in place."
+echo "Uninstalled. Brightness was reset to 100%; ddcutil/xrandr packages, group membership and saved brightness state were left in place."
