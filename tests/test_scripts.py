@@ -29,6 +29,19 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("--mode gamma set 100", uninstall)
         self.assertIn("Brightness was reset to 100%", uninstall)
 
+    def test_runtime_packages_are_declared(self):
+        install = (ROOT / "install.sh").read_text()
+        control = (ROOT / "debian" / "control").read_text()
+        for package in (
+            "python3",
+            "python3-gi",
+            "gir1.2-gtk-3.0",
+            "ddcutil",
+            "x11-xserver-utils",
+        ):
+            self.assertIn(package, install)
+            self.assertIn(package, control)
+
 
 if __name__ == "__main__":
     unittest.main()

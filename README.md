@@ -5,6 +5,10 @@ monitors. It uses DDC/CI through `ddcutil` for real hardware brightness and
 automatically falls back to `xrandr` gamma dimming when DDC/CI is unavailable.
 The laptop panel is never touched.
 
+Dependencies are standard Ubuntu packages: `python3`, `python3-gi`,
+`gir1.2-gtk-3.0`, `ddcutil`, `x11-xserver-utils` (for `xrandr`), and
+`gnome-shell`. No `pip` packages are needed.
+
 It ships:
 
 - a CLI (`brightness`),

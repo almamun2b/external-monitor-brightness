@@ -25,7 +25,7 @@ fi
 
 say "Installing packages"
 missing=()
-for pkg in ddcutil python3-gi gir1.2-gtk-3.0; do
+for pkg in ddcutil x11-xserver-utils python3-gi gir1.2-gtk-3.0; do
     if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'ok installed'; then
         missing+=("$pkg")
     fi
