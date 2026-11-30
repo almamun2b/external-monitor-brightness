@@ -43,6 +43,8 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("new Slider.Slider(1.0)", extension)
         self.assertIn("retryId", extension)
         self.assertIn("Math.max(", extension)
+        self.assertIn("Syncing…", extension)
+        self.assertNotIn("setLabels(error || 'Unavailable')", extension)
 
     def test_brightness_floor_is_enforced_in_all_frontends(self):
         core = (ROOT / "brightness.py").read_text()

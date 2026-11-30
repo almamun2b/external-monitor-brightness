@@ -77,7 +77,9 @@ function applyState(state, error) {
     if (!enabled)
         return;
     if (error || !state) {
-        setLabels(error || 'Unavailable');
+        if (error)
+            logError(error, 'External Monitor Brightness: CLI error');
+        setLabels('Syncing…');
         if (retryId !== null)
             GLib.source_remove(retryId);
         retryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RETRY_MS, () => {
