@@ -21,6 +21,7 @@ from typing import Callable, Optional
 BRIGHTNESS_VCP = "10"
 INTERNAL_PREFIXES = ("edp", "lvds", "dsi")
 DEFAULT_STEP = 5
+MIN_BRIGHTNESS = 10
 GAMMA_FLOOR = 0.15
 COMMAND_TIMEOUT = 20
 STATE_VERSION = 1
@@ -60,6 +61,11 @@ class Display:
 
 def clamp(value: int, low: int = 0, high: int = 100) -> int:
     return max(low, min(high, int(value)))
+
+
+def clamp_brightness(value: int) -> int:
+    """Keep user-requested brightness in a usable range."""
+    return clamp(value, MIN_BRIGHTNESS, 100)
 
 
 def short(message: object, limit: int = 160) -> str:
@@ -436,6 +442,7 @@ class Controller:
     def set(self, value: int, selector: Optional[str] = None, mode: str = "auto") -> dict:
         display = self._pick(selector)
         backend = self._backend(display, mode)
+        value = clamp_brightness(value)
         used, result = self._attempt(
             display, backend, mode, lambda b: b.set(display, value)
         )
@@ -448,7 +455,7 @@ class Controller:
         display = self._pick(selector)
         backend = self._backend(display, mode)
         used, current = self._attempt(display, backend, mode, lambda b: b.get(display))
-        target = clamp(current + delta)
+        target = clamp_brightness(current + delta)
         used, value = self._attempt(
             display, used, mode, lambda b: b.set(display, target)
         )
@@ -484,7 +491,7 @@ def restore_state(max_wait: float = 10.0, state_path: Optional[str] = None) -> l
         while True:
             try:
                 results.append(
-                    controller.set(clamp(int(value)), display.key, mode="auto")
+                    controller.set(clamp_brightness(int(value)), display.key, mode="auto")
                 )
                 break
             except BrightnessError as exc:
@@ -519,7 +526,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("list", help="list detected external displays")
     sub.add_parser("get", help="show current brightness")
-    set_parser = sub.add_parser("set", help="set brightness to 0-100 percent")
+    set_parser = sub.add_parser(
+        "set", help=f"set brightness to {MIN_BRIGHTNESS}-100 percent"
+    )
     set_parser.add_argument("value", type=int)
     for name in ("up", "down"):
         step_parser = sub.add_parser(name, help=f"increase/decrease brightness")
@@ -591,8 +600,10 @@ def main(argv: Optional[list] = None) -> int:
         if args.command == "get":
             state = controller.get(args.display, args.mode)
         elif args.command == "set":
-            if not 0 <= args.value <= 100:
-                raise BrightnessError("Value must be between 0 and 100")
+            if not MIN_BRIGHTNESS <= args.value <= 100:
+                raise BrightnessError(
+                    f"Value must be between {MIN_BRIGHTNESS} and 100"
+                )
             state = controller.set(args.value, args.display, args.mode)
         elif args.command == "up":
             if args.step < 0:

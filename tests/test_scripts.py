@@ -34,6 +34,15 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("SLIDER_GAP", extension)
         self.assertIn("margin-top", extension)
 
+    def test_brightness_floor_is_enforced_in_all_frontends(self):
+        core = (ROOT / "brightness.py").read_text()
+        gui = (ROOT / "brightness-gui.py").read_text()
+        extension = (ROOT / "gnome-extension" / "extension.js").read_text()
+        self.assertIn("MIN_BRIGHTNESS = 10", core)
+        self.assertIn("core.MIN_BRIGHTNESS, 100, 1", gui)
+        self.assertIn("MIN_BRIGHTNESS = 10", extension)
+        self.assertIn("(100 - MIN_BRIGHTNESS)", extension)
+
     def test_runtime_packages_are_declared(self):
         install = (ROOT / "install.sh").read_text()
         control = (ROOT / "debian" / "control").read_text()
