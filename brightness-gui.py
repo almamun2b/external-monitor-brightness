@@ -68,7 +68,7 @@ class BrightnessWindow(Gtk.Window):
 
         grid.attach(Gtk.Label(label="Brightness", xalign=0), 0, 1, 1, 1)
         self.scale = Gtk.Scale.new_with_range(
-            Gtk.Orientation.HORIZONTAL, core.MIN_BRIGHTNESS, 100, 1
+            Gtk.Orientation.HORIZONTAL, 0, 100, 1
         )
         self.scale.set_digits(0)
         self.scale.set_value_pos(Gtk.PositionType.RIGHT)

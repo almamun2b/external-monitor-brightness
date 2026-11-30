@@ -168,28 +168,28 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(state["value"], 100)
         setter.assert_called_once_with(display, 100)
 
-    def test_set_raises_to_brightness_floor(self):
+    def test_set_accepts_zero(self):
         display = gamma_display()
         with mock.patch("brightness.discover", return_value=([display], [])):
             with mock.patch.object(core, "save_state"):
                 with mock.patch.object(
                     core.GammaBackend, "set", side_effect=lambda d, v: v
                 ) as setter:
-                    state = core.Controller().set(4)
-        self.assertEqual(state["value"], core.MIN_BRIGHTNESS)
-        setter.assert_called_once_with(display, core.MIN_BRIGHTNESS)
+                    state = core.Controller().set(0)
+        self.assertEqual(state["value"], 0)
+        setter.assert_called_once_with(display, 0)
 
-    def test_step_raises_to_brightness_floor(self):
+    def test_step_accepts_zero(self):
         display = gamma_display()
         with mock.patch("brightness.discover", return_value=([display], [])):
-            with mock.patch.object(core.GammaBackend, "get", return_value=12):
+            with mock.patch.object(core.GammaBackend, "get", return_value=5):
                 with mock.patch.object(core, "save_state"):
                     with mock.patch.object(
                         core.GammaBackend, "set", side_effect=lambda d, v: v
                     ) as setter:
                         state = core.Controller().step(-10)
-        self.assertEqual(state["value"], core.MIN_BRIGHTNESS)
-        setter.assert_called_once_with(display, core.MIN_BRIGHTNESS)
+        self.assertEqual(state["value"], 0)
+        setter.assert_called_once_with(display, 0)
 
     def test_cli_get_json(self):
         display = gamma_display()
@@ -247,19 +247,19 @@ class StateTests(unittest.TestCase):
         setter.assert_called_once_with(display, 42)
         self.assertEqual(results[0]["value"], 42)
 
-    def test_restore_raises_saved_value_to_floor(self):
+    def test_restore_applies_saved_zero(self):
         display = gamma_display()
         with open(self.path, "w", encoding="utf-8") as handle:
             json.dump(
-                {"version": 1, "displays": {display.state_id: 4}}, handle
+                {"version": 1, "displays": {display.state_id: 0}}, handle
             )
         with mock.patch("brightness.discover", return_value=([display], [])):
             with mock.patch.object(
                 core.GammaBackend, "set", side_effect=lambda d, v: v
             ) as setter:
                 results = core.restore_state(max_wait=0)
-        setter.assert_called_once_with(display, core.MIN_BRIGHTNESS)
-        self.assertEqual(results[0]["value"], core.MIN_BRIGHTNESS)
+        setter.assert_called_once_with(display, 0)
+        self.assertEqual(results[0]["value"], 0)
 
 
 if __name__ == "__main__":

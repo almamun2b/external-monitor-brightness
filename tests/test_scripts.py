@@ -46,14 +46,16 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("Syncing…", extension)
         self.assertNotIn("setLabels(error || 'Unavailable')", extension)
 
-    def test_brightness_floor_is_enforced_in_all_frontends(self):
+    def test_full_brightness_range_is_available_in_all_frontends(self):
         core = (ROOT / "brightness.py").read_text()
         gui = (ROOT / "brightness-gui.py").read_text()
         extension = (ROOT / "gnome-extension" / "extension.js").read_text()
-        self.assertIn("MIN_BRIGHTNESS = 10", core)
-        self.assertIn("core.MIN_BRIGHTNESS, 100, 1", gui)
-        self.assertIn("MIN_BRIGHTNESS = 10", extension)
-        self.assertIn("(100 - MIN_BRIGHTNESS)", extension)
+        self.assertNotIn("MIN_BRIGHTNESS", core)
+        self.assertNotIn("MIN_BRIGHTNESS", gui)
+        self.assertNotIn("MIN_BRIGHTNESS", extension)
+        self.assertIn("Gtk.Orientation.HORIZONTAL, 0, 100, 1", gui)
+        self.assertIn("const sliderValue = actual / 100;", extension)
+        self.assertIn("Math.round(value * 100)", extension)
 
     def test_runtime_packages_are_declared(self):
         install = (ROOT / "install.sh").read_text()

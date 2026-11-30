@@ -57,9 +57,7 @@ GUI and menu:
 
 Options: `--display HDMI-1` (also accepts connector, model or DDC number),
 `--mode auto|ddc|gamma`, `--json`. `--mode gamma` forces software dimming;
-`--mode ddc` forces hardware control and fails if unsupported. Values are
-limited to 10-100% so the slider, GUI, hotkeys and restore cannot make the
-monitor unusably dim.
+`--mode ddc` forces hardware control and fails if unsupported.
 
 ## Saved state
 

@@ -15,7 +15,6 @@ const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const STATUS_ROLE = 'externalBrightness';
 const DEBOUNCE_MS = 180;
 const RETRY_MS = 2000;
-const MIN_BRIGHTNESS = 10;
 const SLIDER_GAP = 'margin-top: 10px;';
 
 let enabled = false;
@@ -96,8 +95,7 @@ function applyState(state, error) {
     }
 
     const actual = Math.max(0, Math.min(100, Number(state.value) || 0));
-    const percent = Math.max(MIN_BRIGHTNESS, actual);
-    const sliderValue = (percent - MIN_BRIGHTNESS) / (100 - MIN_BRIGHTNESS);
+    const sliderValue = actual / 100;
 
     // A stale debounced change or a late notify::value must never write a
     // programmatic slider update back to the monitor.
@@ -128,10 +126,7 @@ function refresh() {
 }
 
 function setValue(value) {
-    const percent = Math.max(
-        MIN_BRIGHTNESS,
-        Math.min(100, MIN_BRIGHTNESS + Math.round(value * (100 - MIN_BRIGHTNESS)))
-    );
+    const percent = Math.max(0, Math.min(100, Math.round(value * 100)));
     if (debounceId !== null) {
         GLib.source_remove(debounceId);
         debounceId = null;
