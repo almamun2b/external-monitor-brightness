@@ -41,6 +41,8 @@ class ScriptTests(unittest.TestCase):
         self.assertNotIn("connect('scroll-event'", extension)
         self.assertNotIn("item.connect('button-press-event'", extension)
         self.assertIn("new Slider.Slider(1.0)", extension)
+        self.assertIn("retryId", extension)
+        self.assertIn("Math.max(", extension)
 
     def test_brightness_floor_is_enforced_in_all_frontends(self):
         core = (ROOT / "brightness.py").read_text()

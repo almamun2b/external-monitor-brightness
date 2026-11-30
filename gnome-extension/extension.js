@@ -14,12 +14,14 @@ const Me = ExtensionUtils.getCurrentExtension();
 const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const STATUS_ROLE = 'externalBrightness';
 const DEBOUNCE_MS = 180;
+const RETRY_MS = 2000;
 const MIN_BRIGHTNESS = 10;
 const SLIDER_GAP = 'margin-top: 10px;';
 
 let enabled = false;
 let updating = false;
 let debounceId = null;
+let retryId = null;
 let quickItem = null;
 let quickSlider = null;
 let quickSliderSignal = null;
@@ -76,7 +78,19 @@ function applyState(state, error) {
         return;
     if (error || !state) {
         setLabels(error || 'Unavailable');
+        if (retryId !== null)
+            GLib.source_remove(retryId);
+        retryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, RETRY_MS, () => {
+            retryId = null;
+            if (enabled)
+                refresh();
+            return GLib.SOURCE_REMOVE;
+        });
         return;
+    }
+    if (retryId !== null) {
+        GLib.source_remove(retryId);
+        retryId = null;
     }
 
     const actual = Math.max(0, Math.min(100, Number(state.value) || 0));
@@ -112,7 +126,10 @@ function refresh() {
 }
 
 function setValue(value) {
-    const percent = MIN_BRIGHTNESS + Math.round(value * (100 - MIN_BRIGHTNESS));
+    const percent = Math.max(
+        MIN_BRIGHTNESS,
+        Math.min(100, MIN_BRIGHTNESS + Math.round(value * (100 - MIN_BRIGHTNESS)))
+    );
     if (debounceId !== null) {
         GLib.source_remove(debounceId);
         debounceId = null;
@@ -222,6 +239,10 @@ function disable() {
     if (debounceId !== null) {
         GLib.source_remove(debounceId);
         debounceId = null;
+    }
+    if (retryId !== null) {
+        GLib.source_remove(retryId);
+        retryId = null;
     }
     for (const [object, id] of menuSignals) {
         try {
