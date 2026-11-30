@@ -1,7 +1,17 @@
 #!/usr/bin/make -f
 
+DEB_EXT_USER ?= $(shell id -un)
+EXT_OLD = external-brightness@YOUR_GITHUB_USER
+EXT_NEW = external-brightness@$(DEB_EXT_USER)
+EXT_STAGE = debian/external-monitor-brightness/usr/share/gnome-shell/extensions
+
 %:
 	dh $@
 
 override_dh_auto_test:
 	PYTHONPATH=. python3 -m unittest discover -s tests
+
+override_dh_install:
+	dh_install
+	mv "$(EXT_STAGE)/$(EXT_OLD)" "$(EXT_STAGE)/$(EXT_NEW)"
+	sed -i "s/YOUR_GITHUB_USER/$(DEB_EXT_USER)/g" "$(EXT_STAGE)/$(EXT_NEW)/metadata.json"

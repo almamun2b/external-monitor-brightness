@@ -63,6 +63,20 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("const sliderValue = actual / 100;", extension)
         self.assertIn("Math.round(value * 100)", extension)
 
+    def test_debian_package_installs_gnome_extension(self):
+        install = (ROOT / "debian" / "install").read_text()
+        extension_dir = "usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/"
+        for name in ("extension.js", "metadata.json", "README.md"):
+            self.assertIn(f"gnome-extension/{name} {extension_dir}", install)
+        self.assertIn(f"brightness.py {extension_dir}", install)
+
+    def test_debian_build_substitutes_extension_uuid(self):
+        rules = (ROOT / "debian" / "rules").read_text()
+        build = (ROOT / "build-deb.sh").read_text()
+        self.assertIn("DEB_EXT_USER", rules)
+        self.assertIn("YOUR_GITHUB_USER", rules)
+        self.assertIn("DEB_EXT_USER=", build)
+
     def test_runtime_packages_are_declared(self):
         install = (ROOT / "install.sh").read_text()
         control = (ROOT / "debian" / "control").read_text()
