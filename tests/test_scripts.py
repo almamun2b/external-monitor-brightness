@@ -77,6 +77,11 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("YOUR_GITHUB_USER", rules)
         self.assertIn("DEB_EXT_USER=", build)
 
+    def test_debian_binary_is_built_inside_project(self):
+        build = (ROOT / "build-deb.sh").read_text()
+        self.assertIn("dpkg-parsechangelog -S Version", build)
+        self.assertIn('mv "$DEB_PARENT_PATH" "$PROJECT_DIR/$DEB_NAME"', build)
+
     def test_runtime_packages_are_declared(self):
         install = (ROOT / "install.sh").read_text()
         control = (ROOT / "debian" / "control").read_text()

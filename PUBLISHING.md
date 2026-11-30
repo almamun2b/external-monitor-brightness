@@ -47,7 +47,7 @@ Local binary build:
 ./build-deb.sh
 ```
 
-This produces `../external-monitor-brightness_0.1.0_all.deb`.
+This produces `external-monitor-brightness_0.1.0_all.deb` inside the project folder.
 
 For a PPA:
 

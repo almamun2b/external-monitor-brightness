@@ -4,6 +4,7 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DEB_PARENT_DIR="$(cd -- "$PROJECT_DIR/.." && pwd)"
 cd "$PROJECT_DIR"
 EXT_USER="${1:-$(id -un)}"
 
@@ -12,7 +13,18 @@ if ! command -v dpkg-buildpackage >/dev/null 2>&1; then
     exit 1
 fi
 
+DEB_VERSION="$(dpkg-parsechangelog -S Version)"
+DEB_VERSION="${DEB_VERSION#*:}"
+DEB_NAME="external-monitor-brightness_${DEB_VERSION}_all.deb"
+DEB_PARENT_PATH="$DEB_PARENT_DIR/$DEB_NAME"
+
 chmod +x debian/rules packaging/bin/external-brightness packaging/bin/external-brightness-gui
 DEB_EXT_USER="$EXT_USER" dpkg-buildpackage -us -uc -b
-echo "Built $PROJECT_DIR/../external-monitor-brightness_0.1.0_all.deb"
+
+if [[ ! -f "$DEB_PARENT_PATH" ]]; then
+    echo "Expected package $DEB_PARENT_PATH was not created." >&2
+    exit 1
+fi
+mv "$DEB_PARENT_PATH" "$PROJECT_DIR/$DEB_NAME"
+echo "Built $PROJECT_DIR/$DEB_NAME"
 echo "Extension UUID: external-brightness@$EXT_USER"
