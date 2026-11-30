@@ -1,4 +1,4 @@
-"""Offline unit tests for brightness.py (no monitor or ddcutil required)."""
+"""Offline unit tests for the brightness core (no monitor or ddcutil required)."""
 
 import io
 import json
@@ -10,8 +10,9 @@ import unittest
 from contextlib import redirect_stdout
 from unittest import mock
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import brightness as core  # noqa: E402
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "src"))
+import external_brightness.core as core  # noqa: E402
 
 DETECT_OUTPUT = """\
 Display 1
@@ -117,7 +118,7 @@ class BackendTests(unittest.TestCase):
     def test_ddc_get_uses_percentage(self):
         display = core.parse_detect(DETECT_OUTPUT)[0]
         with mock.patch(
-            "brightness.subprocess.run", return_value=completed("VCP 10 C 57 100")
+            "external_brightness.core.subprocess.run", return_value=completed("VCP 10 C 57 100")
         ) as run:
             value = core.DdcBackend().get(display)
         self.assertEqual(value, 57)
@@ -126,7 +127,7 @@ class BackendTests(unittest.TestCase):
     def test_ddc_set_scales_to_reported_max(self):
         display = core.parse_detect(DETECT_OUTPUT)[0]
         answers = [completed("VCP 10 C 50 255"), completed("")]
-        with mock.patch("brightness.subprocess.run", side_effect=answers) as run:
+        with mock.patch("external_brightness.core.subprocess.run", side_effect=answers) as run:
             value = core.DdcBackend().set(display, 30)
         self.assertEqual(value, 30)
         command = run.call_args.args[0]
@@ -134,17 +135,17 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(command[-1], "77")
 
     def test_run_command_replaces_invalid_output_bytes(self):
-        with mock.patch("brightness.subprocess.run", return_value=completed("ok")) as run:
+        with mock.patch("external_brightness.core.subprocess.run", return_value=completed("ok")) as run:
             self.assertEqual(core.run_command(["cmd"]).strip(), "ok")
         self.assertEqual(run.call_args.kwargs["errors"], "replace")
 
     def test_gamma_get_and_floor(self):
         display = gamma_display()
         verbose = "eDP-1 connected\n  Brightness: 1.0\nHDMI-1 connected\n  Brightness: 0.5\n"
-        with mock.patch("brightness.subprocess.run", return_value=completed(verbose)):
+        with mock.patch("external_brightness.core.subprocess.run", return_value=completed(verbose)):
             self.assertEqual(core.GammaBackend().get(display), 50)
         with mock.patch(
-            "brightness.subprocess.run", return_value=completed("")
+            "external_brightness.core.subprocess.run", return_value=completed("")
         ) as run:
             core.GammaBackend().set(display, 0)
         self.assertEqual(run.call_args.args[0][-1], "0.150")
@@ -153,7 +154,7 @@ class BackendTests(unittest.TestCase):
 class ControllerTests(unittest.TestCase):
     def test_gamma_fallback_when_no_ddc_display(self):
         display = gamma_display()
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core.GammaBackend, "get", return_value=30):
                 state = core.Controller().get()
         self.assertEqual(state["mode"], "gamma")
@@ -161,7 +162,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_step_clamps_to_range(self):
         display = gamma_display()
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core.GammaBackend, "get", return_value=98):
                 with mock.patch.object(core.GammaBackend, "set", return_value=100) as setter:
                     state = core.Controller().step(5)
@@ -170,7 +171,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_set_accepts_zero(self):
         display = gamma_display()
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core, "save_state"):
                 with mock.patch.object(
                     core.GammaBackend, "set", side_effect=lambda d, v: v
@@ -181,7 +182,7 @@ class ControllerTests(unittest.TestCase):
 
     def test_step_accepts_zero(self):
         display = gamma_display()
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core.GammaBackend, "get", return_value=5):
                 with mock.patch.object(core, "save_state"):
                     with mock.patch.object(
@@ -197,7 +198,7 @@ class ControllerTests(unittest.TestCase):
             "display": display.key, "label": display.label, "mode": "gamma",
             "mode_label": "Software gamma", "value": 44, "max": 100, "warnings": [],
         }
-        with mock.patch("brightness.Controller") as controller_class:
+        with mock.patch("external_brightness.core.Controller") as controller_class:
             controller_class.return_value.get.return_value = state
             output = io.StringIO()
             with redirect_stdout(output):
@@ -229,7 +230,7 @@ class StateTests(unittest.TestCase):
 
     def test_set_saves_brightness(self):
         display = gamma_display()
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core.GammaBackend, "set", return_value=37):
                 core.Controller().set(37)
         self.assertEqual(core.load_state()["displays"][display.state_id], 37)
@@ -240,7 +241,7 @@ class StateTests(unittest.TestCase):
             json.dump(
                 {"version": 1, "displays": {display.state_id: 42}}, handle
             )
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(core.GammaBackend, "set", return_value=42) as setter:
                 results = core.restore_state(max_wait=0)
         self.assertEqual(len(results), 1)
@@ -253,7 +254,7 @@ class StateTests(unittest.TestCase):
             json.dump(
                 {"version": 1, "displays": {display.state_id: 0}}, handle
             )
-        with mock.patch("brightness.discover", return_value=([display], [])):
+        with mock.patch("external_brightness.core.discover", return_value=([display], [])):
             with mock.patch.object(
                 core.GammaBackend, "set", side_effect=lambda d, v: v
             ) as setter:

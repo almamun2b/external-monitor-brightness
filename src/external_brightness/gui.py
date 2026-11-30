@@ -12,8 +12,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-import brightness as core  # noqa: E402
+from . import core
 
 CONFIG_PATH = os.path.expanduser("~/.config/external-brightness/config.json")
 

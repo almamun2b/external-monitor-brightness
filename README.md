@@ -22,8 +22,8 @@ It ships:
 ## Install from source
 
 ```bash
-chmod +x install.sh
-./install.sh
+make install
+# equivalent: ./install.sh
 ```
 
 The installer installs `ddcutil` if needed, configures i2c permissions,
@@ -90,9 +90,9 @@ scaled to the monitor's reported maximum (usually 100).
 ## Distribution
 
 - **GitHub**: source repository with tagged releases.
-- **GNOME Extensions**: `./build-extension-zip.sh YOUR_GITHUB_USER` builds a
+- **GNOME Extensions**: `make extension-zip USERNAME=YOUR_GITHUB_USER` builds a
   self-contained upload zip (the extension bundles its own CLI copy).
-- **Ubuntu PPA / `.deb`**: `./build-deb.sh` builds a local package; see
+- **Ubuntu PPA / `.deb`**: `make deb` builds a local package in this folder; see
   `PUBLISHING.md` for PPA upload steps.
 
 Licensed under the MIT License — see `LICENSE`.
@@ -100,11 +100,11 @@ Licensed under the MIT License — see `LICENSE`.
 ## Development / tests
 
 ```bash
-python3 -m unittest discover -s tests -v
-python3 -m py_compile brightness.py brightness-gui.py gnome-extension/brightness.py
-bash -n install.sh uninstall.sh build-extension-zip.sh build-deb.sh
-node --check gnome-extension/extension.js
+make check
 ```
 
-After editing `brightness.py`, re-copy it to `gnome-extension/brightness.py`.
-See `CONTRIBUTING.md` and `PUBLISHING.md` for details.
+`make check` runs the offline tests, Python/shell syntax checks, and the
+GNOME extension JavaScript syntax check. After editing
+`src/external_brightness/core.py`, run `make sync-extension-cli` (the build
+targets do this automatically). See `ARCHITECTURE.md`, `CONTRIBUTING.md`, and
+`PUBLISHING.md` for details.

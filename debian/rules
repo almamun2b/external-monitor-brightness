@@ -8,10 +8,15 @@ EXT_STAGE = debian/external-monitor-brightness/usr/share/gnome-shell/extensions
 %:
 	dh $@
 
+override_dh_auto_build:
+
+override_dh_auto_install:
+
 override_dh_auto_test:
-	PYTHONPATH=. python3 -m unittest discover -s tests
+	PYTHONPATH=src python3 -m unittest discover -s tests
 
 override_dh_install:
 	dh_install
+	install -m 0755 src/external_brightness/core.py "$(EXT_STAGE)/$(EXT_OLD)/brightness.py"
 	mv "$(EXT_STAGE)/$(EXT_OLD)" "$(EXT_STAGE)/$(EXT_NEW)"
 	sed -i "s/YOUR_GITHUB_USER/$(DEB_EXT_USER)/g" "$(EXT_STAGE)/$(EXT_NEW)/metadata.json"

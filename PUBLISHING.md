@@ -22,19 +22,26 @@ and, optionally, a source tarball.
 
 ## 2. GNOME Extensions (extensions.gnome.org)
 
-1. Copy `brightness.py` to `gnome-extension/brightness.py` so the extension is
-   self-contained.
+1. Synchronize the bundled CLI with the backend:
+
+   ```bash
+   make sync-extension-cli
+   ```
+
+   The release targets do this automatically.
+
 2. Build the upload zip:
 
    ```bash
-   ./build-extension-zip.sh YOUR_GITHUB_USER
+   make extension-zip USERNAME=YOUR_GITHUB_USER
    ```
 
 3. Sign in at <https://extensions.gnome.org/>, choose "Upload new extension",
    upload `build/external-brightness@YOUR_GITHUB_USER.zip`, set the source URL
    to the GitHub repo and submit for review.
 4. The extension is pinned to GNOME Shell 42. After testing on newer Shell
-   versions, add them to `metadata.json` and submit an update.
+   versions, add them to `src/gnome_extension/metadata.json` and submit an
+   update.
 
 Note: `ddcutil` is optional. Without it the bundled CLI uses `xrandr` gamma
 dimming, which keeps the extension usable on systems without DDC/CI.
@@ -44,7 +51,8 @@ dimming, which keeps the extension usable on systems without DDC/CI.
 Local binary build:
 
 ```bash
-./build-deb.sh
+make deb
+# equivalent: ./scripts/build-deb.sh
 ```
 
 This produces `external-monitor-brightness_0.1.0_all.deb` inside the project folder.
@@ -71,7 +79,8 @@ The Debian maintainer is set to `almamun2b <almamun2b@gmail.com>` in
 
 ## Before each release
 
-- Bump the version in `debian/changelog`, `gnome-extension/metadata.json` and
-  `CHANGELOG.md`.
-- Run all checks from `CONTRIBUTING.md`.
-- Re-copy `brightness.py` into `gnome-extension/` and rebuild the zip.
+- Bump the version in `debian/changelog`,
+  `src/gnome_extension/metadata.json`, `src/external_brightness/__init__.py`,
+  and `CHANGELOG.md`.
+- Run `make check`.
+- Run `make sync-extension-cli` and rebuild the zip.

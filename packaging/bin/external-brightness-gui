@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec python3 /usr/lib/external-monitor-brightness/brightness-gui.py "$@"
+exec env PYTHONPATH=/usr/lib/external-monitor-brightness python3 -m external_brightness.gui "$@"

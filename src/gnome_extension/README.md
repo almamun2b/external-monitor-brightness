@@ -6,8 +6,11 @@ own menu (slider and `±5%` items).
 
 ## How it works
 
-The extension contains its own copy of `brightness.py` and calls it with
-`python3 <extension-dir>/brightness.py --json <command>`. It uses:
+The extension is self-contained: it calls the bundled `brightness.py` with
+`python3 <extension-dir>/brightness.py --json <command>`. That bundled file is
+generated from `src/external_brightness/core.py` by `make sync-extension-cli`.
+
+The CLI uses:
 
 - DDC/CI via `ddcutil` when available (real hardware brightness);
 - `xrandr --brightness` as an automatic software fallback.
@@ -19,9 +22,16 @@ main app's autostart entry.
 
 ## Install from this repository
 
-Run `../install.sh` from the repository root. It copies this folder into
-`~/.local/share/gnome-shell/extensions/`, substitutes the `YOUR_GITHUB_USER`
-placeholder in `metadata.json` with your username, and enables the extension.
+From the repository root, run:
+
+```bash
+make install
+# equivalent: ./install.sh
+```
+
+It copies this folder into `~/.local/share/gnome-shell/extensions/`,
+substitutes the `YOUR_GITHUB_USER` placeholder in `metadata.json` with your
+username, and enables the extension.
 
 To enable/disable manually:
 
@@ -34,5 +44,6 @@ gnome-extensions disable external-brightness@YOUR_GITHUB_USER
 
 - Pinned to GNOME Shell 42. The system-menu injection uses a private Shell
   API; if it fails after a Shell update, the top-bar icon still works.
-- This folder is also the artifact uploaded to extensions.gnome.org. Keep
-  `brightness.py` in sync with the repository root before building a release.
+- This folder is also the source for the extensions.gnome.org artifact. Keep
+  `brightness.py` in sync with `src/external_brightness/core.py` before
+  building a release; `make check` verifies this automatically.
