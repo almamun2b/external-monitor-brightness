@@ -81,6 +81,18 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(core.xrandr_name_from_drm("card0-HDMI-A-1"), "HDMI-1")
         self.assertEqual(core.xrandr_name_from_drm("card0-DP-1"), "DP-1")
 
+    def test_discover_merges_single_ddc_display_with_gamma_output(self):
+        ddc = core.parse_detect(DETECT_OUTPUT)
+        ddc[0].xrandr_output = None
+        with mock.patch.object(core.DdcBackend, "displays", return_value=ddc):
+            with mock.patch.object(
+                core.GammaBackend, "displays", return_value=[gamma_display()]
+            ):
+                displays, warnings = core.discover()
+        self.assertEqual(len(displays), 1)
+        self.assertEqual(displays[0].xrandr_output, "HDMI-1")
+        self.assertEqual(warnings, [])
+
 
 class BackendTests(unittest.TestCase):
     def test_ddc_get_uses_percentage(self):
@@ -101,6 +113,11 @@ class BackendTests(unittest.TestCase):
         command = run.call_args.args[0]
         self.assertIn("setvcp", command)
         self.assertEqual(command[-1], "77")
+
+    def test_run_command_replaces_invalid_output_bytes(self):
+        with mock.patch("brightness.subprocess.run", return_value=completed("ok")) as run:
+            self.assertEqual(core.run_command(["cmd"]).strip(), "ok")
+        self.assertEqual(run.call_args.kwargs["errors"], "replace")
 
     def test_gamma_get_and_floor(self):
         display = gamma_display()

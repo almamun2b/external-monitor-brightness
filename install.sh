@@ -170,7 +170,7 @@ except (ValueError, SyntaxError):
 
 kept = []
 for path in paths:
-    base = f"{custom}:{path}/"
+    base = f"{custom}:{path}"
     name = gget(base, "name")
     command = gget(base, "command")
     if name in wanted:
@@ -193,12 +193,15 @@ for path in kept:
 
 number = 1
 for name, (command_value, binding) in wanted.items():
-    if any(gget(f"{custom}:{path}/", "name") == name for path in kept):
+    if any(gget(f"{custom}:{path}", "name") == name for path in kept):
         continue
     while number in used:
         number += 1
-    path = f"/org/gnome/settings-daemon/plugins/media-keys/custom{number}/"
-    base = f"{custom}:{path}/"
+    path = (
+        "/org/gnome/settings-daemon/plugins/media-keys/"
+        f"custom-keybindings/custom{number}/"
+    )
+    base = f"{custom}:{path}"
     gset(base, "name", name)
     gset(base, "command", command_value)
     gset(base, "binding", binding)

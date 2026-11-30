@@ -100,7 +100,12 @@ def save_state(display: Display, value: int, path: Optional[str] = None) -> None
 def run_command(command: list, timeout: int = COMMAND_TIMEOUT) -> str:
     try:
         proc = subprocess.run(
-            command, capture_output=True, text=True, timeout=timeout, check=False
+            command,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=timeout,
+            check=False,
         )
     except FileNotFoundError as exc:
         raise BrightnessError(f"Command not found: {command[0]}") from exc
@@ -325,6 +330,16 @@ def discover() -> tuple:
 
     known = {d.xrandr_output for d in ddc_displays if d.xrandr_output}
     for display in gamma_displays:
+        # Some ddcutil builds don't report a DRM connector. With exactly one
+        # external monitor of each kind, they are the same physical display.
+        if (
+            len(ddc_displays) == 1
+            and len(gamma_displays) == 1
+            and not ddc_displays[0].xrandr_output
+        ):
+            ddc_displays[0].xrandr_output = display.key
+            known.add(display.key)
+            continue
         if display.key not in known:
             ddc_displays.append(display)
             known.add(display.key)

@@ -62,7 +62,7 @@ except (ValueError, SyntaxError):
 
 kept = []
 for path in paths:
-    base = f"{custom}:{path}/"
+    base = f"{custom}:{path}"
     result = subprocess.run(
         ["gsettings", "get", base, "name"], capture_output=True, text=True
     )
