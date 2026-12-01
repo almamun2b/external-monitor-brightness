@@ -8,4 +8,6 @@ packaging/bin/external-brightness-gui usr/bin/
 src/gnome_extension/extension.js usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
 src/gnome_extension/metadata.json usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
 src/gnome_extension/README.md usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
+src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/schemas/
 packaging/autostart/external-brightness-restore.desktop etc/xdg/autostart/
+packaging/applications/external-brightness.desktop usr/share/applications/

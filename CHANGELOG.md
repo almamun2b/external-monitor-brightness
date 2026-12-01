@@ -4,6 +4,59 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- GUI: **Show in GNOME** checkboxes choose whether the extension shows the
+  system-menu slider and/or the top-bar icon; changes apply live. They are
+  stored in the extension's GSettings schema
+  (`org.gnome.shell.extensions.external-brightness`), so they also appear in
+  dconf Editor. By default only the system-menu slider is shown, which hides
+  the top-bar icon for existing installs until it is checked.
+
+### Performance
+
+- Detected displays are cached in `~/.cache/external-brightness/displays.json`
+  and reused until the attached monitors change (checked via sysfs EDIDs), so
+  reads and writes no longer run `ddcutil detect` (~1.2 s) every time. Use
+  `brightness --rescan` to force detection.
+- DDC/CI commands address the monitor by I2C bus (`--bus`), reuse the cached
+  maximum brightness, and skip ddcutil's write read-back. Measured on an
+  MSI MP243L: `get` 2.3 s → 0.4 s, `set` ~3.5 s → 0.4 s.
+
+### Fixed
+
+- GUI: hardware calls run on a background thread, so the window opens
+  instantly and no longer freezes while dragging. It is single-instance, no
+  longer shows a modal error dialog for every failed write, and shows the
+  value once instead of twice.
+- Extension: a brightness read finishing just after the user moved the slider
+  could cancel the user's change and snap the slider back; overlapping writes
+  could finish out of order. Writes are now serialized, keeping only the
+  newest value.
+- Extension: Increase/Decrease 1% keep the menu open and step from the known
+  value instead of spawning a read-modify-write each time.
+- Extension: retries back off (2 s up to 30 s) and only run while a menu is
+  open, instead of starting a process every 2 s forever when no monitor
+  answers. After repeated failures the label reads "Not responding".
+- Extension: a value chosen just before screen lock is still written.
+- Concurrent saves from the GUI, CLI and extension could lose a monitor's
+  saved value or fail on a shared temporary file.
+- With ddcutil builds that don't report DRM connectors (e.g. 1.2), monitors
+  are matched to xrandr outputs through sysfs, so multi-monitor setups no
+  longer list each monitor twice and keep the gamma fallback.
+- The login restore now waits up to 30 s (was 15 s) for the monitor; on some
+  machines DDC/CI isn't answering yet 15 s after login.
+- Top-bar menu: the button no longer has extra padding around its icon, the
+  menu opens centred under the icon, the slider starts at the menu's left edge
+  like the Increase/Decrease items, and there is a gap between the label and
+  the slider (also in the system menu).
+- `make deb` and `make extension-zip` put every output in `dist/`: the `.deb`
+  with its `.buildinfo` and `.changes` (previously left in the parent folder)
+  and the extension zip (previously `build/`). Temporary build files under
+  `debian/` are removed after `make deb`.
+- The `.deb` now installs the GUI's application launcher.
+- `uninstall.sh` removes the display cache.
+
 ### Changed
 
 - Keyboard shortcuts, the extension's Increase/Decrease items, and Left/Right

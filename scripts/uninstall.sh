@@ -18,6 +18,7 @@ fi
 echo "==> Removing application files"
 rm -f "$BIN_DIR/brightness" "$BIN_DIR/brightness-gui" "$DESKTOP_FILE"
 rm -rf "$LIB_DIR/external_brightness"
+rm -rf "$HOME/.cache/external-brightness"
 rm -f "$LIB_DIR/brightness.py" "$LIB_DIR/brightness-gui.py"
 rmdir "$LIB_DIR" 2>/dev/null || true
 
@@ -51,6 +52,9 @@ subprocess.run(
 PY
 fi
 rm -rf "$EXT_DIR"
+if command -v dconf >/dev/null 2>&1; then
+    dconf reset -f /org/gnome/shell/extensions/external-brightness/ || true
+fi
 rm -f "$AUTOSTART_FILE"
 
 echo "==> Removing keyboard shortcuts"

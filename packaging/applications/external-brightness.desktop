@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=External Monitor Brightness
+Comment=Adjust the brightness of external monitors
+Exec=/usr/bin/external-brightness-gui
+Icon=video-display
+Terminal=false
+Categories=Utility;Settings;
+Keywords=brightness;monitor;display;ddc;
+StartupNotify=true

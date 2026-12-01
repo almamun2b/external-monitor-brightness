@@ -20,3 +20,4 @@ override_dh_install:
 	install -m 0755 src/external_brightness/core.py "$(EXT_STAGE)/$(EXT_OLD)/brightness.py"
 	mv "$(EXT_STAGE)/$(EXT_OLD)" "$(EXT_STAGE)/$(EXT_NEW)"
 	sed -i "s/YOUR_GITHUB_USER/$(DEB_EXT_USER)/g" "$(EXT_STAGE)/$(EXT_NEW)/metadata.json"
+	glib-compile-schemas "$(EXT_STAGE)/$(EXT_NEW)/schemas"

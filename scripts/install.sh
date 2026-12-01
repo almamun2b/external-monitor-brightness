@@ -26,7 +26,7 @@ fi
 
 say "Installing packages"
 missing=()
-for pkg in ddcutil x11-xserver-utils python3-gi gir1.2-gtk-3.0; do
+for pkg in ddcutil x11-xserver-utils python3-gi gir1.2-gtk-3.0 libglib2.0-bin; do
     if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q 'ok installed'; then
         missing+=("$pkg")
     fi
@@ -93,6 +93,9 @@ install -m 0644 "$PROJECT_DIR/src/gnome_extension/metadata.json" "$EXT_DIR/metad
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/extension.js" "$EXT_DIR/extension.js"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/README.md" "$EXT_DIR/README.md"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/brightness.py" "$EXT_DIR/brightness.py"
+mkdir -p "$EXT_DIR/schemas"
+install -m 0644 "$PROJECT_DIR/src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml" "$EXT_DIR/schemas/"
+glib-compile-schemas "$EXT_DIR/schemas"
 sed -i "s/YOUR_GITHUB_USER/${CURRENT_USER}/g" "$EXT_DIR/metadata.json"
 if command -v gnome-extensions >/dev/null 2>&1; then
     gnome-extensions enable "$EXT_UUID" || true
@@ -127,7 +130,7 @@ cat > "$AUTOSTART_FILE" <<EOF
 Type=Application
 Name=Restore External Monitor Brightness
 Comment=Reapply saved external monitor brightness after login
-Exec=$BIN_DIR/brightness restore --wait 15
+Exec=$BIN_DIR/brightness restore --wait 30
 Terminal=false
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

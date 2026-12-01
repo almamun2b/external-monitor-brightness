@@ -14,8 +14,8 @@ It ships:
 - a CLI (`brightness`),
 - a GTK GUI (`brightness-gui`),
 - a GNOME Shell 42 extension that adds a slider **directly below Ubuntu's
-  native brightness slider** in the top-right system menu, plus a top-bar icon
-  with its own menu,
+  native brightness slider** in the top-right system menu, and optionally a
+  top-bar icon with its own menu,
 - GNOME shortcuts `Ctrl+Alt+Up` / `Ctrl+Alt+Down`,
 - automatic saving/restoring of brightness per monitor after reboot/login.
 
@@ -44,6 +44,7 @@ brightness set 60               # set to 60%
 brightness up 1                 # increase by 1 percentage point
 brightness down 1               # decrease by 1 percentage point
 brightness --json get           # machine-readable output
+brightness --rescan list        # detect monitors again (after hotplug)
 brightness restore              # reapply saved values (used by autostart)
 ```
 
@@ -52,8 +53,13 @@ GUI and menu:
 - Launch `brightness-gui` from the Applications menu.
 - Open the top-right system menu: the **External monitor** slider sits below
   the native brightness slider.
-- Click the new brightness icon in the top bar for a separate slider and
+- Optionally, a brightness icon in the top bar with a separate slider and
   `Increase/Decrease 1%` menu items.
+- Choose which of the two GNOME shows under **Show in GNOME** in the GUI:
+  **System menu slider** (on by default) and **Top-bar icon** (off by default).
+  Changes apply immediately. The same switches are the `show-system-menu` and
+  `show-panel-icon` keys under `/org/gnome/shell/extensions/external-brightness/`
+  in dconf Editor.
 
 Options: `--display HDMI-1` (also accepts connector, model or DDC number),
 `--mode auto|ddc|gamma`, `--json`. `--mode gamma` forces software dimming;
@@ -70,7 +76,7 @@ Brightness is saved per monitor in:
 Monitors are identified by EDID manufacturer/model/serial when available,
 otherwise by connector name. The value is saved after every change made by
 the CLI, GUI, hotkeys or Shell extension. An autostart entry runs
-`brightness restore --wait 15` at login, so gamma dimming (which is
+`brightness restore --wait 30` at login, so gamma dimming (which is
 per-session) and hardware values are reapplied automatically.
 
 Uninstalling resets both hardware and gamma brightness to 100%, then removes
@@ -91,8 +97,8 @@ scaled to the monitor's reported maximum (usually 100).
 
 - **GitHub**: source repository with tagged releases.
 - **GNOME Extensions**: `make extension-zip USERNAME=YOUR_GITHUB_USER` builds a
-  self-contained upload zip (the extension bundles its own CLI copy).
-- **Ubuntu PPA / `.deb`**: `make deb` builds a local package in this folder; see
+  self-contained upload zip in `dist/` (the extension bundles its own CLI copy).
+- **Ubuntu PPA / `.deb`**: `make deb` builds a local package into `dist/`; see
   `PUBLISHING.md` for PPA upload steps.
 
 Licensed under the MIT License — see `LICENSE`.

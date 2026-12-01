@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.external-brightness"
+          path="/org/gnome/shell/extensions/external-brightness/">
+    <key name="show-system-menu" type="b">
+      <default>true</default>
+      <summary>Show the slider in the system menu</summary>
+      <description>Show the external-monitor slider below GNOME's brightness slider in the top-right system menu.</description>
+    </key>
+    <key name="show-panel-icon" type="b">
+      <default>false</default>
+      <summary>Show the top-bar icon</summary>
+      <description>Show a brightness icon in the top bar with its own slider and Increase/Decrease items.</description>
+    </key>
+  </schema>
+</schemalist>

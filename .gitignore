@@ -18,3 +18,4 @@ debian/*.debhelper.log
 debian/*.substvars
 debian/files
 .firecrawl/
+src/gnome_extension/schemas/gschemas.compiled

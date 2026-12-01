@@ -1,5 +1,10 @@
 """Offline checks for project layout, scripts, and packaging."""
 
+import json
+import os
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -8,6 +13,7 @@ SCRIPTS = ROOT / "scripts"
 SRC = ROOT / "src"
 CORE = SRC / "external_brightness"
 EXTENSION = SRC / "gnome_extension"
+SCHEMA_ID = "org.gnome.shell.extensions.external-brightness"
 
 
 class ScriptTests(unittest.TestCase):
@@ -113,6 +119,108 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("Syncing…", extension)
         self.assertNotIn("setLabels(error || 'Unavailable')", extension)
 
+    def test_extension_serializes_writes_and_backs_off(self):
+        extension = (EXTENSION / "extension.js").read_text()
+        self.assertIn("new Gio.Cancellable()", extension)
+        self.assertIn("cancellable.cancel()", extension)
+        self.assertIn("function flushSet()", extension)
+        self.assertIn("generation !== userGeneration", extension)
+        self.assertIn("RETRY_MAX_MS", extension)
+        self.assertIn("anyMenuOpen()", extension)
+        # applyState must never cancel a pending user change.
+        apply_state = extension.split("function applyState", 1)[1].split("\nfunction ", 1)[0]
+        self.assertNotIn("debounceId", apply_state)
+
+    def test_extension_top_bar_layout(self):
+        extension = (EXTENSION / "extension.js").read_text()
+        self.assertIn("MENU_ALIGNMENT = 0.5", extension)
+        self.assertIn("new PanelMenu.Button(MENU_ALIGNMENT", extension)
+        self.assertNotIn("PanelMenu.Button(0.0", extension)
+        self.assertIn("spacing: ${LABEL_SLIDER_GAP}px", extension)
+        self.assertIn("panel-status-menu-box", extension)
+        self.assertIn("-natural-hpadding: ${PANEL_HPADDING}px", extension)
+        self.assertIn("setOrnament(PopupMenu.Ornament.HIDDEN)", extension)
+        self.assertIn("createSliderItem('External monitor', true)", extension)
+        self.assertIn("createSliderItem('External monitor', false)", extension)
+
+    def test_extension_visibility_settings_schema(self):
+        import xml.etree.ElementTree as ET
+
+        schema_file = EXTENSION / "schemas" / f"{SCHEMA_ID}.gschema.xml"
+        schema = ET.parse(schema_file).getroot().find("schema")
+        self.assertEqual(schema.get("id"), SCHEMA_ID)
+        self.assertEqual(schema.get("path"), "/org/gnome/shell/extensions/external-brightness/")
+        defaults = {key.get("name"): key.findtext("default") for key in schema.findall("key")}
+        self.assertEqual(defaults, {"show-system-menu": "true", "show-panel-icon": "false"})
+        metadata = json.loads((EXTENSION / "metadata.json").read_text())
+        self.assertEqual(metadata["settings-schema"], SCHEMA_ID)
+
+    @unittest.skipUnless(shutil.which("glib-compile-schemas"), "glib-compile-schemas not installed")
+    def test_extension_schema_compiles_strictly(self):
+        with tempfile.TemporaryDirectory() as target:
+            subprocess.run(
+                ["glib-compile-schemas", "--strict", "--targetdir", target,
+                 str(EXTENSION / "schemas")],
+                check=True, capture_output=True,
+            )
+            self.assertTrue(os.path.exists(os.path.join(target, "gschemas.compiled")))
+
+    def test_extension_follows_visibility_settings(self):
+        extension = (EXTENSION / "extension.js").read_text()
+        self.assertIn("ExtensionUtils.getSettings()", extension)
+        self.assertIn("'changed::show-system-menu'", extension)
+        self.assertIn("'changed::show-panel-icon'", extension)
+        self.assertIn("function syncVisibility()", extension)
+        self.assertIn("function removeQuickSettings()", extension)
+        self.assertIn("function destroyPanelButton()", extension)
+        enable = extension.split("function enable()", 1)[1].split("\nfunction ", 1)[0]
+        self.assertNotIn("createPanelButton()", enable)
+        self.assertNotIn("injectQuickSettings()", enable)
+
+    def test_gui_controls_extension_visibility(self):
+        gui = (CORE / "gui.py").read_text()
+        self.assertIn('"System menu slider"', gui)
+        self.assertIn('"Top-bar icon"', gui)
+        self.assertIn("SettingsSchemaSource.new_from_directory", gui)
+        self.assertIn("extension_settings.bind(key, check, \"active\"", gui)
+        self.assertIn(f'EXTENSION_SCHEMA = "{SCHEMA_ID}"', gui)
+
+    def test_installers_ship_and_compile_schema(self):
+        name = f"{SCHEMA_ID}.gschema.xml"
+        for script in ("scripts/install.sh", "scripts/build-extension-zip.sh"):
+            text = (ROOT / script).read_text()
+            self.assertIn(name, text, script)
+            self.assertIn("glib-compile-schemas", text, script)
+        install = (ROOT / "debian" / "install").read_text()
+        self.assertIn(f"src/gnome_extension/schemas/{name}", install)
+        self.assertIn("glib-compile-schemas", (ROOT / "debian" / "rules").read_text())
+        self.assertIn("libglib2.0-bin", (ROOT / "debian" / "control").read_text())
+        self.assertIn("gschemas.compiled", (ROOT / ".gitignore").read_text())
+
+    def test_extension_step_items_keep_menu_open(self):
+        extension = (EXTENSION / "extension.js").read_text()
+        self.assertIn("class StepMenuItem extends PopupMenu.PopupBaseMenuItem", extension)
+        self.assertIn("new StepMenuItem('Increase 1%'", extension)
+        self.assertIn("new StepMenuItem('Decrease 1%'", extension)
+        self.assertNotIn("new PopupMenu.PopupMenuItem('Increase", extension)
+
+    def test_gui_runs_hardware_calls_off_the_main_thread(self):
+        gui = (CORE / "gui.py").read_text()
+        self.assertIn("class Worker", gui)
+        self.assertIn("GLib.idle_add", gui)
+        self.assertIn("Gtk.Application", gui)
+        self.assertIn("set_draw_value(False)", gui)
+        self.assertNotIn("Gtk.MessageDialog", gui)
+
+    def test_debian_package_installs_gui_launcher(self):
+        install = (ROOT / "debian" / "install").read_text()
+        self.assertIn(
+            "packaging/applications/external-brightness.desktop usr/share/applications/",
+            install,
+        )
+        desktop = (ROOT / "packaging" / "applications" / "external-brightness.desktop").read_text()
+        self.assertIn("Exec=/usr/bin/external-brightness-gui", desktop)
+
     def test_full_brightness_range_is_available_in_all_frontends(self):
         core = (CORE / "core.py").read_text()
         gui = (CORE / "gui.py").read_text()
@@ -153,10 +261,25 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("override_dh_auto_build:", rules)
         self.assertIn("override_dh_auto_install:", rules)
 
-    def test_debian_binary_is_built_inside_project(self):
+    def test_debian_build_outputs_go_to_dist(self):
         build = (SCRIPTS / "build-deb.sh").read_text()
         self.assertIn("dpkg-parsechangelog -S Version", build)
-        self.assertIn('mv "$DEB_PARENT_PATH" "$PROJECT_DIR/$DEB_NAME"', build)
+        self.assertIn('DIST_DIR="$PROJECT_DIR/dist"', build)
+        for suffix in ("_all.deb", ".buildinfo", ".changes"):
+            self.assertIn(suffix, build)
+        self.assertIn('mv -f "$DEB_PARENT_DIR/$name" "$DIST_DIR/$name"', build)
+        self.assertIn("clean_debian_build_files", build)
+
+    def test_extension_zip_goes_to_dist(self):
+        build = (SCRIPTS / "build-extension-zip.sh").read_text()
+        self.assertIn('ZIP_PATH="$DIST_DIR/external-brightness@${USERNAME}.zip"', build)
+        self.assertIn("mktemp -d", build)
+        self.assertNotIn("build/extension", build)
+
+    def test_makefile_clean_removes_dist(self):
+        makefile = (ROOT / "Makefile").read_text()
+        clean_target = makefile.split("\nclean:\n", 1)[1]
+        self.assertIn("dist", clean_target)
 
     def test_runtime_packages_are_declared(self):
         install = (SCRIPTS / "install.sh").read_text()

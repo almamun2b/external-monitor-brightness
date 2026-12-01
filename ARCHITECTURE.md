@@ -34,14 +34,30 @@ The backend is the single source of truth for:
 - reading and writing VCP `10` through `ddcutil getvcp`/`setvcp`;
 - falling back to `xrandr --brightness`;
 - atomically saving and restoring per-monitor values;
-- accepting the full `0`–`100` range.
+- accepting the full `0`–`100` range;
+- caching detection results (see below).
+
+#### Discovery cache
+
+`ddcutil detect` takes over a second, so `load_discovery()` caches its result
+in `~/.cache/external-brightness/displays.json`. The cache key is
+`hardware_fingerprint()`: connector status and an EDID hash for each external
+connector in `/sys/class/drm`, plus `$DISPLAY`. Plugging, unplugging or
+swapping a monitor changes the key. Results are only cached when a DDC/CI
+monitor answered: right after login ddcutil can briefly find nothing, and
+caching that would leave the session on software gamma. If a DDC/CI command fails on
+cached data, the controller detects again and retries once before falling back
+to gamma. The cache also stores each monitor's I2C bus (used with
+`ddcutil --bus`, the fastest selector) and its raw maximum brightness.
 
 It has no GUI or GNOME Shell imports, so it can be tested without a monitor.
 
 ### 2. Desktop frontends
 
 - `cli.py` exposes `list`, `get`, `set`, `up`, `down`, and `restore`.
-- `gui.py` wraps the same backend in a GTK 3 slider.
+- `gui.py` wraps the same backend in a single-instance GTK 3 app. All
+  hardware calls run on one worker thread; slider writes are debounced and
+  coalesced so only the newest value is sent.
 - `scripts/install.sh` installs both as `external-brightness` and
   `external-brightness-gui` wrappers with `PYTHONPATH` pointing at the
   installed package.
@@ -60,12 +76,27 @@ The extension injects:
 
 - a Quick Settings slider below GNOME's native brightness control, preceded
   by a real spacer menu item;
-- a top-bar icon with Increase/Decrease items;
-- quiet `Syncing…` status and retry logic, never raw CLI errors.
+- an optional top-bar icon with Increase/Decrease items (see the settings below);
+- quiet `Syncing…` status, never raw CLI errors, with retries that back off
+  and only run while a menu is open;
+- a serialized write queue: one `set` at a time, newest value wins, and reads
+  never override a value the user just chose.
+
+#### Settings shared by the GUI and the extension
+
+`src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml`
+defines `show-system-menu` (default on) and `show-panel-icon` (default off).
+The extension reads them with `ExtensionUtils.getSettings()` and adds or
+removes each control on `changed::` signals. The GUI finds the compiled schema
+inside the installed extension folder and binds its **Show in GNOME**
+checkboxes to the same keys. Installers compile the schema with
+`glib-compile-schemas`; `gschemas.compiled` is not committed.
 
 ### 4. Packaging
 
-- `scripts/build-deb.sh` builds a binary `.deb` into the repository root.
+- `scripts/build-deb.sh` builds a binary `.deb`. `dpkg-buildpackage` writes its
+  outputs (`.deb`, `.buildinfo`, `.changes`) to the parent folder; the script
+  moves all three into `dist/` and removes its temporary files under `debian/`.
 - `debian/install` maps source files into `/usr/lib`, `/usr/bin`,
   `/etc/xdg/autostart`, and the GNOME extension directory.
 - `scripts/build-extension-zip.sh` creates an extensions.gnome.org upload
@@ -90,7 +121,7 @@ CLI / GUI / GNOME extension
 
 ```text
 autostart desktop entry
-        -> external-brightness restore --wait 15
+        -> external-brightness restore --wait 30
         -> saved values reapplied
         -> DDC writes serialized through ~/.cache/external-brightness/ddc.lock
 ```
@@ -107,7 +138,7 @@ autostart desktop entry
 
 ```bash
 make check              # syntax checks + offline tests
-make deb                # build the .deb in this folder
+make deb                # build the .deb into dist/
 make extension-zip USERNAME=your-github-user
 make install            # user-level install (same as ./install.sh)
 make uninstall

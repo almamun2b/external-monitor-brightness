@@ -37,7 +37,7 @@ and, optionally, a source tarball.
    ```
 
 3. Sign in at <https://extensions.gnome.org/>, choose "Upload new extension",
-   upload `build/external-brightness@YOUR_GITHUB_USER.zip`, set the source URL
+   upload `dist/external-brightness@YOUR_GITHUB_USER.zip`, set the source URL
    to the GitHub repo and submit for review.
 4. The extension is pinned to GNOME Shell 42. After testing on newer Shell
    versions, add them to `src/gnome_extension/metadata.json` and submit an
@@ -55,7 +55,8 @@ make deb
 # equivalent: ./scripts/build-deb.sh
 ```
 
-This produces `external-monitor-brightness_0.1.0_all.deb` inside the project folder.
+This puts `external-monitor-brightness_0.1.0_all.deb` in `dist/`, together with the
+`.buildinfo` and `.changes` files from the build (only the `.deb` is needed to install).
 
 For a PPA:
 

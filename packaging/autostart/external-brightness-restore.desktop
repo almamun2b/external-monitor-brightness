@@ -2,7 +2,7 @@
 Type=Application
 Name=Restore External Monitor Brightness
 Comment=Reapply saved external monitor brightness after login
-Exec=/usr/bin/external-brightness restore --wait 15
+Exec=/usr/bin/external-brightness restore --wait 30
 Terminal=false
 X-GNOME-Autostart-enabled=true
 NoDisplay=true

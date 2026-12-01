@@ -1,8 +1,11 @@
 {
   "name": "External Monitor Brightness",
-  "description": "Adds an external-monitor brightness slider below GNOME's native brightness slider, plus a top-bar icon with its own menu.",
+  "description": "Adds an external-monitor brightness slider below GNOME's native brightness slider, and optionally a top-bar icon with its own menu.",
   "uuid": "external-brightness@YOUR_GITHUB_USER",
-  "shell-version": ["42"],
+  "shell-version": [
+    "42"
+  ],
   "version": 1,
-  "url": "https://github.com/YOUR_GITHUB_USER/external-monitor-brightness"
+  "url": "https://github.com/YOUR_GITHUB_USER/external-monitor-brightness",
+  "settings-schema": "org.gnome.shell.extensions.external-brightness"
 }
