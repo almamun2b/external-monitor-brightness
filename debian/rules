@@ -1,12 +1,14 @@
 #!/usr/bin/make -f
 
-DEB_EXT_USER ?= $(shell id -un)
-EXT_OLD = external-brightness@YOUR_GITHUB_USER
-EXT_NEW = external-brightness@$(DEB_EXT_USER)
-EXT_STAGE = debian/external-monitor-brightness/usr/share/gnome-shell/extensions
+EXT_UUID = external-brightness@almamun2b
+EXT_DIR = debian/external-monitor-brightness/usr/share/gnome-shell/extensions/$(EXT_UUID)
 
 %:
 	dh $@
+
+# The upstream `make clean` also deletes dist/, which holds the build outputs.
+override_dh_auto_clean:
+	find . -path ./.git -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +
 
 override_dh_auto_build:
 
@@ -17,7 +19,5 @@ override_dh_auto_test:
 
 override_dh_install:
 	dh_install
-	install -m 0755 src/external_brightness/core.py "$(EXT_STAGE)/$(EXT_OLD)/brightness.py"
-	mv "$(EXT_STAGE)/$(EXT_OLD)" "$(EXT_STAGE)/$(EXT_NEW)"
-	sed -i "s/YOUR_GITHUB_USER/$(DEB_EXT_USER)/g" "$(EXT_STAGE)/$(EXT_NEW)/metadata.json"
-	glib-compile-schemas "$(EXT_STAGE)/$(EXT_NEW)/schemas"
+	install -m 0755 src/external_brightness/core.py "$(EXT_DIR)/brightness.py"
+	glib-compile-schemas "$(EXT_DIR)/schemas"

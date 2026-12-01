@@ -23,19 +23,22 @@ rm -f "$LIB_DIR/brightness.py" "$LIB_DIR/brightness-gui.py"
 rmdir "$LIB_DIR" 2>/dev/null || true
 
 echo "==> Removing GNOME Shell extension and restore entry"
-EXT_UUID="external-brightness@$(id -un)"
-EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$EXT_UUID"
+# The current UUID, plus the per-user UUID used by older installs.
+EXT_UUIDS=("external-brightness@almamun2b" "external-brightness@$(id -un)")
+EXT_ROOT="$HOME/.local/share/gnome-shell/extensions"
 AUTOSTART_FILE="$HOME/.config/autostart/external-brightness-restore.desktop"
 if command -v gnome-extensions >/dev/null 2>&1; then
-    gnome-extensions disable "$EXT_UUID" 2>/dev/null || true
+    for uuid in "${EXT_UUIDS[@]}"; do
+        gnome-extensions disable "$uuid" 2>/dev/null || true
+    done
 fi
 if command -v gsettings >/dev/null 2>&1; then
-    python3 - "$EXT_UUID" <<'PY' || echo "Warning: could not clear extension from gsettings." >&2
+    python3 - "${EXT_UUIDS[@]}" <<'PY' || echo "Warning: could not clear extension from gsettings." >&2
 import ast
 import subprocess
 import sys
 
-uuid = sys.argv[1]
+uuids = set(sys.argv[1:])
 raw = subprocess.check_output(
     ["gsettings", "get", "org.gnome.shell", "enabled-extensions"], text=True
 ).strip()
@@ -43,7 +46,7 @@ try:
     enabled = ast.literal_eval(raw)
 except (ValueError, SyntaxError):
     enabled = []
-enabled = [item for item in enabled if item != uuid]
+enabled = [item for item in enabled if item not in uuids]
 literal = "[" + ", ".join("'" + item + "'" for item in enabled) + "]"
 subprocess.run(
     ["gsettings", "set", "org.gnome.shell", "enabled-extensions", literal],
@@ -51,7 +54,9 @@ subprocess.run(
 )
 PY
 fi
-rm -rf "$EXT_DIR"
+for uuid in "${EXT_UUIDS[@]}"; do
+    rm -rf "${EXT_ROOT:?}/$uuid"
+done
 if command -v dconf >/dev/null 2>&1; then
     dconf reset -f /org/gnome/shell/extensions/external-brightness/ || true
 fi

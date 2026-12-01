@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build a local binary .deb of external-monitor-brightness.
-# Usage: ./scripts/build-deb.sh [extension-user]
+# Usage: ./scripts/build-deb.sh
 #
 # All outputs (.deb, .buildinfo, .changes) end up in dist/. dpkg-buildpackage
 # always writes them to the parent folder, so they are moved afterwards, and
@@ -10,7 +10,6 @@ set -euo pipefail
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 "$PROJECT_DIR/scripts/sync-extension-cli.sh"
-EXT_USER="${1:-$(id -un)}"
 
 if ! command -v dpkg-buildpackage >/dev/null 2>&1; then
     echo "dpkg-buildpackage is required (install dpkg-dev and debhelper)." >&2
@@ -36,7 +35,7 @@ clean_debian_build_files() {
 
 chmod +x debian/rules packaging/bin/external-brightness packaging/bin/external-brightness-gui
 chmod +x scripts/*.sh install.sh uninstall.sh build-deb.sh build-extension-zip.sh
-DEB_EXT_USER="$EXT_USER" dpkg-buildpackage -us -uc -b
+dpkg-buildpackage -us -uc -b
 
 mkdir -p "$DIST_DIR"
 for name in "${OUTPUTS[@]}"; do
@@ -50,4 +49,3 @@ clean_debian_build_files
 
 echo "Built $DIST_DIR/${OUTPUTS[0]}"
 echo "  (also ${OUTPUTS[1]} and ${OUTPUTS[2]} in dist/)"
-echo "Extension UUID: external-brightness@$EXT_USER"

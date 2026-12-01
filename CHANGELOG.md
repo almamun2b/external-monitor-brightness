@@ -2,9 +2,12 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-01
 
 ### Added
+
+- GNOME extension Preferences window (Extensions app → gear icon) with the
+  same **System menu slider** / **Top-bar icon** switches as the GUI.
 
 - GUI: **Show in GNOME** checkboxes choose whether the extension shows the
   system-menu slider and/or the top-bar icon; changes apply live. They are
@@ -25,6 +28,8 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Wayland: software gamma dimming is skipped (it has no effect there), and
+  XWayland's virtual outputs are no longer listed as external monitors.
 - GUI: hardware calls run on a background thread, so the window opens
   instantly and no longer freezes while dragging. It is single-instance, no
   longer shows a modal error dialog for every failed write, and shows the
@@ -59,6 +64,9 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The extension UUID is fixed to `external-brightness@almamun2b` in the
+  extensions.gnome.org zip, the `.deb` and `make install` (it used to depend
+  on the local or build username). `make install` removes the old per-user copy.
 - Keyboard shortcuts, the extension's Increase/Decrease items, and Left/Right
   arrow keys on the extension slider now adjust brightness by 1 percentage
   point instead of 5 or 10.

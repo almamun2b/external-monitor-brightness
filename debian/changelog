@@ -1,4 +1,15 @@
-external-monitor-brightness (0.1.0) unstable; urgency=medium
+external-monitor-brightness (0.2.0) jammy; urgency=medium
+
+  * Extension UUID is now external-brightness@almamun2b for every build.
+  * Add a Preferences window to the GNOME extension.
+  * Skip software gamma dimming on Wayland sessions.
+  * Cache detected displays and address DDC/CI monitors by I2C bus.
+  * Serialize extension writes; GUI hardware calls run off the UI thread.
+  * Step brightness by 1 percentage point.
+
+ -- almamun2b <almamun2b@gmail.com>  Tue, 01 Dec 2026 12:00:00 +0000
+
+external-monitor-brightness (0.1.0) jammy; urgency=medium
 
   * Initial release.
 

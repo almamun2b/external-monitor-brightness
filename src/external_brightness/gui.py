@@ -432,6 +432,8 @@ class BrightnessApplication(Gtk.Application):
 
 
 def main() -> int:
+    # Match the window to external-brightness.desktop (WM_CLASS) in the dock.
+    GLib.set_prgname("external-brightness")
     return BrightnessApplication().run(sys.argv)
 
 

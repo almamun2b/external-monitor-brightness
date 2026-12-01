@@ -5,7 +5,7 @@ Maintainer: almamun2b <almamun2b@gmail.com>
 Build-Depends: debhelper-compat (= 13), libglib2.0-bin
 Standards-Version: 4.6.2
 Rules-Requires-Root: no
-Homepage: https://github.com/YOUR_GITHUB_USER/external-monitor-brightness
+Homepage: https://github.com/almamun2b/external-monitor-brightness
 
 Package: external-monitor-brightness
 Architecture: all

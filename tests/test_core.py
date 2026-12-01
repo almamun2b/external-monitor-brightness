@@ -30,6 +30,10 @@ def setUpModule():
         patcher = mock.patch.object(core, name, value)
         patcher.start()
         _ISOLATION.append(patcher)
+    # Gamma tests assume an X11 session, whatever session runs the tests.
+    session = mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"})
+    session.start()
+    _ISOLATION.append(session)
 
 
 def tearDownModule():
@@ -127,6 +131,26 @@ class ParsingTests(unittest.TestCase):
         )
         self.assertEqual(set(outputs), {"HDMI-1"})
         self.assertEqual(outputs["HDMI-1"], 0.5)
+
+    def test_xrandr_parse_excludes_xwayland_outputs(self):
+        outputs = core.parse_xrandr_outputs(
+            "XWAYLAND0 connected primary 1920x1080+0+0 (normal) 344mm x 194mm\n"
+            "XWAYLAND1 connected 2560x1440+1920+0 (normal) 597mm x 336mm\n"
+        )
+        self.assertEqual(outputs, {})
+
+    def test_gamma_backend_refuses_wayland_sessions(self):
+        display = gamma_display()
+        with mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "wayland"}):
+            with mock.patch.object(core, "run_command") as run:
+                for call in (
+                    lambda: core.GammaBackend().displays(),
+                    lambda: core.GammaBackend().get(display),
+                    lambda: core.GammaBackend().set(display, 50),
+                ):
+                    with self.assertRaisesRegex(core.BrightnessError, "X11"):
+                        call()
+        run.assert_not_called()
 
     def test_drm_to_xrandr_name(self):
         self.assertEqual(core.xrandr_name_from_drm("card0-HDMI-A-1"), "HDMI-1")

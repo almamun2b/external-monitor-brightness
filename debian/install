@@ -5,9 +5,10 @@ src/external_brightness/core.py usr/lib/external-monitor-brightness/external_bri
 src/external_brightness/gui.py usr/lib/external-monitor-brightness/external_brightness/
 packaging/bin/external-brightness usr/bin/
 packaging/bin/external-brightness-gui usr/bin/
-src/gnome_extension/extension.js usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
-src/gnome_extension/metadata.json usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
-src/gnome_extension/README.md usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/
-src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/schemas/
+src/gnome_extension/extension.js usr/share/gnome-shell/extensions/external-brightness@almamun2b/
+src/gnome_extension/metadata.json usr/share/gnome-shell/extensions/external-brightness@almamun2b/
+src/gnome_extension/prefs.js usr/share/gnome-shell/extensions/external-brightness@almamun2b/
+src/gnome_extension/README.md usr/share/gnome-shell/extensions/external-brightness@almamun2b/
+src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml usr/share/gnome-shell/extensions/external-brightness@almamun2b/schemas/
 packaging/autostart/external-brightness-restore.desktop etc/xdg/autostart/
 packaging/applications/external-brightness.desktop usr/share/applications/

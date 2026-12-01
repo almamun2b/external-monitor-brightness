@@ -14,6 +14,7 @@ SRC = ROOT / "src"
 CORE = SRC / "external_brightness"
 EXTENSION = SRC / "gnome_extension"
 SCHEMA_ID = "org.gnome.shell.extensions.external-brightness"
+EXT_UUID = "external-brightness@almamun2b"
 
 
 class ScriptTests(unittest.TestCase):
@@ -235,11 +236,11 @@ class ScriptTests(unittest.TestCase):
     def test_debian_package_installs_gnome_extension(self):
         install = (ROOT / "debian" / "install").read_text()
         rules = (ROOT / "debian" / "rules").read_text()
-        extension_dir = "usr/share/gnome-shell/extensions/external-brightness@YOUR_GITHUB_USER/"
-        for name in ("extension.js", "metadata.json", "README.md"):
+        extension_dir = f"usr/share/gnome-shell/extensions/{EXT_UUID}/"
+        for name in ("extension.js", "prefs.js", "metadata.json", "README.md"):
             self.assertIn(f"src/gnome_extension/{name} {extension_dir}", install)
         self.assertIn(
-            'install -m 0755 src/external_brightness/core.py "$(EXT_STAGE)/$(EXT_OLD)/brightness.py"',
+            'install -m 0755 src/external_brightness/core.py "$(EXT_DIR)/brightness.py"',
             rules,
         )
 
@@ -249,12 +250,42 @@ class ScriptTests(unittest.TestCase):
         for name in ("__init__.py", "__main__.py", "cli.py", "core.py", "gui.py"):
             self.assertIn(f"src/external_brightness/{name} {package_dir}", install)
 
-    def test_debian_build_substitutes_extension_uuid(self):
+    def test_extension_uuid_is_fixed_everywhere(self):
+        metadata = json.loads((EXTENSION / "metadata.json").read_text())
+        self.assertEqual(metadata["uuid"], EXT_UUID)
+        self.assertEqual(
+            metadata["url"], "https://github.com/almamun2b/external-monitor-brightness"
+        )
+        self.assertIn(f"EXT_UUID = {EXT_UUID}", (ROOT / "debian" / "rules").read_text())
+        self.assertIn(f'EXT_UUID="{EXT_UUID}"', (SCRIPTS / "install.sh").read_text())
+        self.assertIn(f'"{EXT_UUID}"', (SCRIPTS / "uninstall.sh").read_text())
+        control = (ROOT / "debian" / "control").read_text()
+        self.assertIn(f"Homepage: {metadata['url']}", control)
+        # The UUID must never come from the build or login user.
+        for path in (
+            ROOT / "debian" / "rules",
+            SCRIPTS / "build-deb.sh",
+            SCRIPTS / "build-extension-zip.sh",
+            ROOT / "Makefile",
+        ):
+            text = path.read_text()
+            self.assertNotIn("YOUR_GITHUB_USER", text, path)
+            self.assertNotIn("USERNAME", text, path)
+            self.assertNotIn("DEB_EXT_USER", text, path)
+
+    def test_installer_removes_legacy_per_user_extension(self):
+        install = (SCRIPTS / "install.sh").read_text()
+        self.assertIn('LEGACY_UUID="external-brightness@${CURRENT_USER}"', install)
+        self.assertIn('rm -rf "${EXT_ROOT:?}/$LEGACY_UUID"', install)
+
+    def test_debian_changelog_targets_ubuntu_series(self):
+        first = (ROOT / "debian" / "changelog").read_text().splitlines()[0]
+        self.assertNotIn("unstable", first)
+        self.assertIn("jammy", first)
+
+    def test_debian_build_keeps_dist(self):
         rules = (ROOT / "debian" / "rules").read_text()
-        build = (SCRIPTS / "build-deb.sh").read_text()
-        self.assertIn("DEB_EXT_USER", rules)
-        self.assertIn("YOUR_GITHUB_USER", rules)
-        self.assertIn("DEB_EXT_USER=", build)
+        self.assertIn("override_dh_auto_clean:", rules)
 
     def test_debian_build_does_not_run_user_installer(self):
         rules = (ROOT / "debian" / "rules").read_text()
@@ -272,7 +303,8 @@ class ScriptTests(unittest.TestCase):
 
     def test_extension_zip_goes_to_dist(self):
         build = (SCRIPTS / "build-extension-zip.sh").read_text()
-        self.assertIn('ZIP_PATH="$DIST_DIR/external-brightness@${USERNAME}.zip"', build)
+        self.assertIn('ZIP_PATH="$DIST_DIR/${UUID}.zip"', build)
+        self.assertIn("prefs.js", build)
         self.assertIn("mktemp -d", build)
         self.assertNotIn("build/extension", build)
 

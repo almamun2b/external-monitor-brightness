@@ -21,6 +21,7 @@ in `ARCHITECTURE.md`.
   this automatically, and tests fail if the bundled copy drifts.
 - The GNOME extension is pinned to Shell 42; guard private Shell APIs so a
   failed lookup cannot break the desktop.
-- Keep `YOUR_GITHUB_USER` placeholders until a real release is prepared.
+- The extension UUID is `external-brightness@almamun2b` everywhere; don't
+  derive it from the local username.
 
 Open a pull request with a clear description and the checks you ran.

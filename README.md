@@ -55,7 +55,8 @@ GUI and menu:
   the native brightness slider.
 - Optionally, a brightness icon in the top bar with a separate slider and
   `Increase/Decrease 1%` menu items.
-- Choose which of the two GNOME shows under **Show in GNOME** in the GUI:
+- Choose which of the two GNOME shows under **Show in GNOME** in the GUI, or
+  in the extension's Preferences (Extensions app → gear icon):
   **System menu slider** (on by default) and **Top-bar icon** (off by default).
   Changes apply immediately. The same switches are the `show-system-menu` and
   `show-panel-icon` keys under `/org/gnome/shell/extensions/external-brightness/`
@@ -88,6 +89,8 @@ reinstall restores your chosen brightness levels.
 - **Hardware DDC/CI** changes the monitor's real backlight setting.
 - **Software gamma** dims the image and reduces contrast; it is used only
   when DDC/CI is missing or fails, and the GUI/CLI/menu label it clearly.
+  It needs an **X11** session: under Wayland `xrandr` cannot dim real
+  monitors, so only DDC/CI works there.
 
 Some USB-C adapters, docks and monitors with DDC/CI disabled in their OSD
 block hardware control. Brightness is a 0–100 percentage; DDC values are
@@ -96,10 +99,25 @@ scaled to the monitor's reported maximum (usually 100).
 ## Distribution
 
 - **GitHub**: source repository with tagged releases.
-- **GNOME Extensions**: `make extension-zip USERNAME=YOUR_GITHUB_USER` builds a
-  self-contained upload zip in `dist/` (the extension bundles its own CLI copy).
+- **GNOME Extensions**: `make extension-zip` builds a self-contained upload zip,
+  `dist/external-brightness@almamun2b.zip` (the extension bundles its own CLI
+  copy).
 - **Ubuntu PPA / `.deb`**: `make deb` builds a local package into `dist/`; see
   `PUBLISHING.md` for PPA upload steps.
+
+### After installing the `.deb`
+
+The package installs the CLI (`external-brightness`), the GUI and a system-wide
+GNOME extension, but it does not change per-user settings. Enable the
+extension once and log out and back in:
+
+```bash
+gnome-extensions enable external-brightness@almamun2b
+```
+
+For hardware (DDC/CI) control your user also needs access to `/dev/i2c-*`.
+`./install.sh` from this repository sets that up and adds the keyboard
+shortcuts.
 
 Licensed under the MIT License — see `LICENSE`.
 

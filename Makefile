@@ -11,6 +11,7 @@ syntax:
 	$(PYTHON) -m py_compile src/external_brightness/*.py src/gnome_extension/brightness.py
 	bash -n scripts/*.sh install.sh uninstall.sh build-deb.sh build-extension-zip.sh
 	node --check src/gnome_extension/extension.js
+	node --check src/gnome_extension/prefs.js
 	glib-compile-schemas --strict --dry-run src/gnome_extension/schemas
 
 check: syntax test
@@ -22,7 +23,7 @@ deb: sync-extension-cli
 	bash scripts/build-deb.sh
 
 extension-zip: sync-extension-cli
-	bash scripts/build-extension-zip.sh $(USERNAME)
+	bash scripts/build-extension-zip.sh
 
 install: sync-extension-cli
 	bash scripts/install.sh

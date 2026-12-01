@@ -24,6 +24,8 @@ from typing import Callable, Optional
 
 BRIGHTNESS_VCP = "10"
 INTERNAL_PREFIXES = ("edp", "lvds", "dsi")
+# XWayland's virtual outputs: xrandr can't dim real monitors under Wayland.
+VIRTUAL_PREFIXES = ("xwayland",)
 DEFAULT_STEP = 1
 GAMMA_FLOOR = 0.15
 COMMAND_TIMEOUT = 20
@@ -261,7 +263,8 @@ def parse_xrandr_outputs(output: str) -> dict:
         header = re.match(r"^(\S+)\s+connected\b(.*)$", line)
         if header:
             name = header.group(1)
-            current = None if _is_internal(name) else name
+            skip = _is_internal(name) or name.lower().startswith(VIRTUAL_PREFIXES)
+            current = None if skip else name
             if current:
                 result[current] = 1.0
             continue
@@ -396,12 +399,19 @@ class GammaBackend(Backend):
     label = "Software gamma"
 
     @staticmethod
-    def _output(display: Display) -> str:
+    def _require_x11() -> None:
+        if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland":
+            raise BrightnessError("Software dimming needs an X11 session")
+
+    @classmethod
+    def _output(cls, display: Display) -> str:
+        cls._require_x11()
         if not display.xrandr_output:
             raise BrightnessError("No xrandr output for this display")
         return display.xrandr_output
 
     def displays(self) -> list:
+        self._require_x11()
         if not shutil.which("xrandr"):
             raise BrightnessError("xrandr is not installed")
         outputs = parse_xrandr_outputs(run_command(["xrandr", "--query"]))
@@ -411,8 +421,8 @@ class GammaBackend(Backend):
         ]
 
     def get(self, display: Display) -> int:
-        outputs = parse_xrandr_outputs(run_command(["xrandr", "--verbose"]))
         name = self._output(display)
+        outputs = parse_xrandr_outputs(run_command(["xrandr", "--verbose"]))
         if name not in outputs:
             raise BrightnessError(f"xrandr output {name} is not connected")
         return clamp(round(outputs[name] * 100))

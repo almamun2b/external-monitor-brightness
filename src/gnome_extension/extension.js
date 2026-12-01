@@ -524,6 +524,9 @@ function resetRequestState() {
     failures = 0;
 }
 
+function init() {
+}
+
 function enable() {
     enabled = true;
     resetRequestState();

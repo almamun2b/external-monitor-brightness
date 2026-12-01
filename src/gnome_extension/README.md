@@ -1,8 +1,9 @@
 # GNOME Shell extension
 
 Adds an **External monitor** brightness slider directly below GNOME's native
-brightness slider in the top-right system menu, plus a top-bar icon with its
-own menu (slider and `±1%` items).
+brightness slider in the top-right system menu, and optionally a top-bar icon with its
+own menu (slider and `±1%` items). Choose which ones are shown in the
+extension's Preferences (Extensions app → gear icon).
 
 ## How it works
 
@@ -13,7 +14,7 @@ generated from `src/external_brightness/core.py` by `make sync-extension-cli`.
 The CLI uses:
 
 - DDC/CI via `ddcutil` when available (real hardware brightness);
-- `xrandr --brightness` as an automatic software fallback.
+- `xrandr --brightness` as an automatic software fallback (X11 sessions only).
 
 Hardware control additionally needs `ddcutil` installed and DDC/CI enabled in
 the monitor's OSD. Without `ddcutil`, the slider still works using software
@@ -29,15 +30,15 @@ make install
 # equivalent: ./install.sh
 ```
 
-It copies this folder into `~/.local/share/gnome-shell/extensions/`,
-substitutes the `YOUR_GITHUB_USER` placeholder in `metadata.json` with your
-username, and enables the extension.
+It copies this folder into
+`~/.local/share/gnome-shell/extensions/external-brightness@almamun2b/` and
+enables the extension.
 
 To enable/disable manually:
 
 ```bash
-gnome-extensions enable external-brightness@YOUR_GITHUB_USER
-gnome-extensions disable external-brightness@YOUR_GITHUB_USER
+gnome-extensions enable external-brightness@almamun2b
+gnome-extensions disable external-brightness@almamun2b
 ```
 
 ## Notes

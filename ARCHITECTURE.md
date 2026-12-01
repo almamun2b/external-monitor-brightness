@@ -99,12 +99,13 @@ checkboxes to the same keys. Installers compile the schema with
   moves all three into `dist/` and removes its temporary files under `debian/`.
 - `debian/install` maps source files into `/usr/lib`, `/usr/bin`,
   `/etc/xdg/autostart`, and the GNOME extension directory.
-- `scripts/build-extension-zip.sh` creates an extensions.gnome.org upload
-  with the `YOUR_GITHUB_USER` placeholder substituted.
+- `scripts/build-extension-zip.sh` creates the extensions.gnome.org upload
+  `dist/external-brightness@almamun2b.zip`.
 
-The Debian build substitutes the local username into the extension UUID, so
-the package installs `external-brightness@<user>` rather than the literal
-placeholder.
+The extension UUID `external-brightness@almamun2b` is fixed in
+`metadata.json` and used unchanged by the zip, the `.deb` and `make install`.
+`make install` removes the per-user `external-brightness@<user>` copy that
+older versions installed.
 
 ## Runtime flows
 
@@ -112,7 +113,7 @@ placeholder.
 
 ```text
 CLI / GUI / GNOME extension
-        -> core.BrightnessController
+        -> core.Controller
         -> DDC display if available, otherwise xrandr gamma output
         -> save value to ~/.config/external-brightness/state.json
 ```
@@ -139,7 +140,7 @@ autostart desktop entry
 ```bash
 make check              # syntax checks + offline tests
 make deb                # build the .deb into dist/
-make extension-zip USERNAME=your-github-user
+make extension-zip     # dist/external-brightness@almamun2b.zip
 make install            # user-level install (same as ./install.sh)
 make uninstall
 ```

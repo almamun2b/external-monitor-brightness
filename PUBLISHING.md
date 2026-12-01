@@ -1,20 +1,19 @@
 # Publishing guide
 
-This project is intended to be published as a GitHub repository, a GNOME
-Shell extension, and an Ubuntu `.deb`/PPA package. Replace every
-`YOUR_GITHUB_USER` placeholder with your GitHub username before publishing.
+This project is published as a GitHub repository
+(`almamun2b/external-monitor-brightness`), a GNOME Shell extension
+(`external-brightness@almamun2b`), and an Ubuntu `.deb`/PPA package.
 
 ## 1. GitHub
 
+Create an empty public repository named `external-monitor-brightness` under
+`almamun2b`, then:
+
 ```bash
-git init
-git add .
-git commit -m "Initial release 0.1.0"
-git remote add origin https://github.com/YOUR_GITHUB_USER/external-monitor-brightness.git
-git branch -M main
+git remote add origin git@github.com:almamun2b/external-monitor-brightness.git
 git push -u origin main
-git tag -a v0.1.0 -m "Release 0.1.0"
-git push --tags
+git tag -a v0.2.0 -m "Release 0.2.0"
+git push origin v0.2.0
 ```
 
 Create a GitHub Release from the tag. Attach the extension zip built below
@@ -33,12 +32,18 @@ and, optionally, a source tarball.
 2. Build the upload zip:
 
    ```bash
-   make extension-zip USERNAME=YOUR_GITHUB_USER
+   make extension-zip
    ```
 
 3. Sign in at <https://extensions.gnome.org/>, choose "Upload new extension",
-   upload `dist/external-brightness@YOUR_GITHUB_USER.zip`, set the source URL
-   to the GitHub repo and submit for review.
+   upload `dist/external-brightness@almamun2b.zip` and submit it for review.
+   The source URL comes from `metadata.json`.
+
+   Reviewers may ask why the extension runs a Python helper (`brightness.py`)
+   instead of GJS code. It is the same backend the CLI and GUI use: it parses
+   `ddcutil`/`xrandr` output, serializes DDC/CI access with a file lock and
+   saves per-monitor state. It is spawned asynchronously with
+   `Gio.Subprocess`, and its output is cancelled on `disable()`.
 4. The extension is pinned to GNOME Shell 42. After testing on newer Shell
    versions, add them to `src/gnome_extension/metadata.json` and submit an
    update.
@@ -55,7 +60,7 @@ make deb
 # equivalent: ./scripts/build-deb.sh
 ```
 
-This puts `external-monitor-brightness_0.1.0_all.deb` in `dist/`, together with the
+This puts `external-monitor-brightness_0.2.0_all.deb` in `dist/`, together with the
 `.buildinfo` and `.changes` files from the build (only the `.deb` is needed to install).
 
 For a PPA:
@@ -68,11 +73,14 @@ For a PPA:
    gpg --gen-key
    ```
 
-3. Build and upload the source package:
+3. Build and upload the source package. `debian/changelog` must name an
+   Ubuntu series (`jammy` for Ubuntu 22.04 / GNOME 42); Launchpad rejects
+   `unstable`. `debuild` writes its outputs to the parent folder:
 
    ```bash
    debuild -S -sa
-   dput ppa:almamun2b/YOUR_PPA ../external-monitor-brightness_0.1.0_source.changes
+   dput ppa:almamun2b/external-monitor-brightness ../external-monitor-brightness_0.2.0_source.changes
+   make clean
    ```
 
 The Debian maintainer is set to `almamun2b <almamun2b@gmail.com>` in

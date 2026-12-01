@@ -5,6 +5,6 @@ Comment=Adjust the brightness of external monitors
 Exec=/usr/bin/external-brightness-gui
 Icon=video-display
 Terminal=false
-Categories=Utility;Settings;
+Categories=Settings;HardwareSettings;
 Keywords=brightness;monitor;display;ddc;
 StartupNotify=true

@@ -15,14 +15,17 @@ UDEV_RULE="/etc/udev/rules.d/60-i2c-brightness.rules"
 say() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 
-if ! command -v sudo >/dev/null 2>&1; then
-    echo "sudo is required for package and udev setup." >&2
-    exit 1
-fi
-if ! sudo -n true 2>/dev/null; then
-    say "Authentication required for package and udev setup"
-    sudo -v
-fi
+# Ask for sudo only when a package or the udev rule actually needs it.
+need_sudo() {
+    if ! command -v sudo >/dev/null 2>&1; then
+        echo "sudo is required for package and udev setup." >&2
+        exit 1
+    fi
+    if ! sudo -n true 2>/dev/null; then
+        say "Authentication required for $1"
+        sudo -v
+    fi
+}
 
 say "Installing packages"
 missing=()
@@ -32,6 +35,7 @@ for pkg in ddcutil x11-xserver-utils python3-gi gir1.2-gtk-3.0 libglib2.0-bin; d
     fi
 done
 if ((${#missing[@]})); then
+    need_sudo "installing ${missing[*]}"
     sudo apt-get install -y --no-install-recommends "${missing[@]}"
 else
     echo "All required packages are already installed."
@@ -39,6 +43,7 @@ fi
 
 say "Checking i2c device permissions"
 if [[ -e /dev/i2c-0 ]] && [[ ! -r /dev/i2c-0 ]]; then
+    need_sudo "i2c permission setup"
     getent group i2c >/dev/null || sudo groupadd i2c
     sudo usermod -aG i2c "$CURRENT_USER"
     sudo tee "$UDEV_RULE" >/dev/null <<'RULE'
@@ -79,24 +84,57 @@ Comment=Adjust the brightness of external monitors
 Exec=$BIN_DIR/brightness-gui
 Icon=video-display
 Terminal=false
-Categories=Utility;Settings;
+Categories=Settings;HardwareSettings;
 EOF
 echo "Installed wrappers in $BIN_DIR and launcher in $DESKTOP_FILE"
 
 say "Installing GNOME Shell extension"
-EXT_UUID="external-brightness@${CURRENT_USER}"
-EXT_DIR="$HOME/.local/share/gnome-shell/extensions/$EXT_UUID"
+EXT_UUID="external-brightness@almamun2b"
+EXT_ROOT="$HOME/.local/share/gnome-shell/extensions"
+EXT_DIR="$EXT_ROOT/$EXT_UUID"
+# Older installs used the local username as the UUID suffix; remove that copy.
+LEGACY_UUID="external-brightness@${CURRENT_USER}"
+if [[ "$LEGACY_UUID" != "$EXT_UUID" && -d "$EXT_ROOT/$LEGACY_UUID" ]]; then
+    if command -v gnome-extensions >/dev/null 2>&1; then
+        gnome-extensions disable "$LEGACY_UUID" 2>/dev/null || true
+    fi
+    if command -v gsettings >/dev/null 2>&1; then
+        python3 - "$LEGACY_UUID" <<'PY' || warn "Could not remove $LEGACY_UUID from gsettings."
+import ast
+import subprocess
+import sys
+
+uuid = sys.argv[1]
+raw = subprocess.check_output(
+    ["gsettings", "get", "org.gnome.shell", "enabled-extensions"], text=True
+).strip()
+try:
+    enabled = ast.literal_eval(raw)
+except (ValueError, SyntaxError):
+    enabled = []
+if uuid in enabled:
+    enabled = [item for item in enabled if item != uuid]
+    literal = "[" + ", ".join("'" + item + "'" for item in enabled) + "]"
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.shell", "enabled-extensions", literal],
+        check=True,
+    )
+PY
+    fi
+    rm -rf "${EXT_ROOT:?}/$LEGACY_UUID"
+    echo "Removed old extension copy $LEGACY_UUID."
+fi
 AUTOSTART_DIR="$HOME/.config/autostart"
 AUTOSTART_FILE="$AUTOSTART_DIR/external-brightness-restore.desktop"
 mkdir -p "$EXT_DIR" "$AUTOSTART_DIR"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/metadata.json" "$EXT_DIR/metadata.json"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/extension.js" "$EXT_DIR/extension.js"
+install -m 0644 "$PROJECT_DIR/src/gnome_extension/prefs.js" "$EXT_DIR/prefs.js"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/README.md" "$EXT_DIR/README.md"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/brightness.py" "$EXT_DIR/brightness.py"
 mkdir -p "$EXT_DIR/schemas"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml" "$EXT_DIR/schemas/"
 glib-compile-schemas "$EXT_DIR/schemas"
-sed -i "s/YOUR_GITHUB_USER/${CURRENT_USER}/g" "$EXT_DIR/metadata.json"
 if command -v gnome-extensions >/dev/null 2>&1; then
     gnome-extensions enable "$EXT_UUID" || true
 fi
@@ -249,7 +287,9 @@ CLI examples:
   $BIN_DIR/brightness down 1
 
 GNOME menu: look for the External monitor slider below the native brightness
-slider in the top-right menu, plus the brightness icon in the top bar.
+slider in the top-right menu. A top-bar icon can be turned on in the GUI or in
+the extension's Preferences.
+If the slider does not appear yet, log out and back in once.
 Shortcuts: Ctrl+Alt+Up and Ctrl+Alt+Down (if GNOME was detected).
 Saved brightness is restored at login from ~/.config/external-brightness/state.json.
 If hardware control did not work, make sure DDC/CI is enabled in the

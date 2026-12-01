@@ -1,6 +1,6 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: external-monitor-brightness
-Source: https://github.com/YOUR_GITHUB_USER/external-monitor-brightness
+Source: https://github.com/almamun2b/external-monitor-brightness
 
 Files: *
 Copyright: 2026 almamun2b
