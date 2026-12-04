@@ -51,14 +51,20 @@ brightness restore              # reapply saved values (used by autostart)
 GUI and menu:
 
 - Launch `brightness-gui` from the Applications menu.
-- Open the top-right system menu: the **External monitor** slider sits below
-  the native brightness slider.
-- Optionally, a brightness icon in the top bar with a separate slider and
-  `Increase/Decrease 1%` menu items.
-- Choose which of the two GNOME shows under **Show in GNOME** in the GUI, or
-  in the extension's Preferences (Extensions app → gear icon):
-  **System menu slider** (on by default) and **Top-bar icon** (off by default).
-  Changes apply immediately. The same switches are the `show-system-menu` and
+- Open the top-right system menu: an **External monitor** slider sits below
+  the native brightness slider. With several external monitors connected, each
+  one gets its own slider (labelled with the monitor's name) that controls
+  only that monitor. Plugging a monitor in or out is picked up the next time
+  the menu opens.
+- Optionally, a brightness icon in the top bar whose menu has the same
+  per-monitor sliders.
+- The extension's Preferences (Extensions app → gear icon) work like the app:
+  pick a monitor from the **Display** dropdown, then change its brightness
+  with the slider or the ±1 buttons, and use **Refresh displays** to detect
+  monitors again.
+- Choose which controls GNOME shows under **Show in GNOME** in the GUI or in
+  the Preferences: **System menu sliders** (on by default) and **Top-bar icon**
+  (off by default). Changes apply immediately. The same switches are the `show-system-menu` and
   `show-panel-icon` keys under `/org/gnome/shell/extensions/external-brightness/`
   in dconf Editor.
 

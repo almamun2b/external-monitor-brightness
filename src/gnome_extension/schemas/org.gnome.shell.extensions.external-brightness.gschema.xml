@@ -10,7 +10,12 @@
     <key name="show-panel-icon" type="b">
       <default>false</default>
       <summary>Show the top-bar icon</summary>
-      <description>Show a brightness icon in the top bar with its own slider and Increase/Decrease items.</description>
+      <description>Show a brightness icon in the top bar; its menu has one slider per external monitor.</description>
+    </key>
+    <key name="selected-display" type="s">
+      <default>''</default>
+      <summary>Monitor selected in the preferences window</summary>
+      <description>Key of the external monitor shown in the extension preferences window. Empty means the first detected monitor.</description>
     </key>
   </schema>
 </schemalist>

@@ -2,6 +2,23 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added
+
+- GNOME extension: one brightness slider per connected external monitor in the
+  system menu and in the top-bar menu. Each slider controls only its own
+  monitor; monitors are re-detected whenever a menu opens.
+- GNOME extension Preferences: app-like **Brightness** section with a
+  **Display** dropdown, slider, ±1 buttons, status line and **Refresh
+  displays**. The chosen monitor is remembered in the new `selected-display`
+  setting.
+
+### Changed
+
+- The top-bar menu no longer has Increase/Decrease 1% items; use the sliders
+  (Left/Right arrow keys on a slider still move it by 1%).
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

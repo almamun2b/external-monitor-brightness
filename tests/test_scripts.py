@@ -99,7 +99,8 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("function createSpacer()", extension)
         self.assertIn("spacer.height = SPACER_HEIGHT", extension)
         self.assertIn("addMenuItem(quickSpacer, 1)", extension)
-        self.assertIn("addMenuItem(quickItem, 2)", extension)
+        self.assertIn("QUICK_FIRST_ROW = 2", extension)
+        self.assertIn("addMenuItem(monitor.quick.item, index)", extension)
 
     def test_extension_does_not_echo_programmatic_slider_changes(self):
         extension = (EXTENSION / "extension.js").read_text()
@@ -124,8 +125,8 @@ class ScriptTests(unittest.TestCase):
         extension = (EXTENSION / "extension.js").read_text()
         self.assertIn("new Gio.Cancellable()", extension)
         self.assertIn("cancellable.cancel()", extension)
-        self.assertIn("function flushSet()", extension)
-        self.assertIn("generation !== userGeneration", extension)
+        self.assertIn("function flushSet(monitor)", extension)
+        self.assertIn("generation !== monitor.generation", extension)
         self.assertIn("RETRY_MAX_MS", extension)
         self.assertIn("anyMenuOpen()", extension)
         # applyState must never cancel a pending user change.
@@ -141,8 +142,8 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("panel-status-menu-box", extension)
         self.assertIn("-natural-hpadding: ${PANEL_HPADDING}px", extension)
         self.assertIn("setOrnament(PopupMenu.Ornament.HIDDEN)", extension)
-        self.assertIn("createSliderItem('External monitor', true)", extension)
-        self.assertIn("createSliderItem('External monitor', false)", extension)
+        self.assertIn("createSliderItem(titleFor(monitor), true, monitor)", extension)
+        self.assertIn("createSliderItem(titleFor(monitor), false, monitor)", extension)
 
     def test_extension_visibility_settings_schema(self):
         import xml.etree.ElementTree as ET
@@ -152,7 +153,10 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(schema.get("id"), SCHEMA_ID)
         self.assertEqual(schema.get("path"), "/org/gnome/shell/extensions/external-brightness/")
         defaults = {key.get("name"): key.findtext("default") for key in schema.findall("key")}
-        self.assertEqual(defaults, {"show-system-menu": "true", "show-panel-icon": "false"})
+        self.assertEqual(
+            defaults,
+            {"show-system-menu": "true", "show-panel-icon": "false", "selected-display": "''"},
+        )
         metadata = json.loads((EXTENSION / "metadata.json").read_text())
         self.assertEqual(metadata["settings-schema"], SCHEMA_ID)
 
@@ -198,12 +202,36 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("libglib2.0-bin", (ROOT / "debian" / "control").read_text())
         self.assertIn("gschemas.compiled", (ROOT / ".gitignore").read_text())
 
-    def test_extension_step_items_keep_menu_open(self):
+    def test_extension_has_one_slider_per_monitor_and_no_step_items(self):
         extension = (EXTENSION / "extension.js").read_text()
-        self.assertIn("class StepMenuItem extends PopupMenu.PopupBaseMenuItem", extension)
-        self.assertIn("new StepMenuItem('Increase 1%'", extension)
-        self.assertIn("new StepMenuItem('Decrease 1%'", extension)
-        self.assertNotIn("new PopupMenu.PopupMenuItem('Increase", extension)
+        self.assertNotIn("StepMenuItem", extension)
+        self.assertNotIn("Increase", extension)
+        self.assertNotIn("Decrease", extension)
+        self.assertNotIn("function stepBrightness", extension)
+        # Every CLI call for a monitor is addressed with --display <key>.
+        self.assertIn("['--display', monitor.key]", extension)
+        self.assertIn("runCli(['list']", extension)
+        self.assertIn("function reconcile(displays)", extension)
+        self.assertIn("let monitors = new Map()", extension)
+        self.assertIn("function addQuickRows()", extension)
+        self.assertIn("function addPanelRows()", extension)
+        # Each monitor has its own request state; none is shared globally.
+        for name in ("lastPercent", "pendingPercent", "setInFlight", "getInFlight", "debounceId"):
+            self.assertNotIn(f"\nlet {name}", extension)
+        self.assertIn("monitors.size > 1 ? monitor.label : DEFAULT_TITLE", extension)
+
+    def test_preferences_window_has_app_controls(self):
+        prefs = (EXTENSION / "prefs.js").read_text()
+        self.assertIn("Adw.ComboRow", prefs)
+        self.assertIn("Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)", prefs)
+        self.assertIn("scale.set_draw_value(false)", prefs)
+        self.assertIn("'Refresh displays'", prefs)
+        self.assertIn("'--rescan'", prefs)
+        self.assertIn("['--display', key, 'set', String(value)]", prefs)
+        self.assertIn("['--display', key, 'get']", prefs)
+        self.assertIn("settings.get_string('selected-display')", prefs)
+        self.assertIn("'show-system-menu'", prefs)
+        self.assertIn("'show-panel-icon'", prefs)
 
     def test_gui_runs_hardware_calls_off_the_main_thread(self):
         gui = (CORE / "gui.py").read_text()

@@ -1,11 +1,11 @@
 {
   "name": "External Monitor Brightness",
-  "description": "Adds an external-monitor brightness slider below GNOME's native brightness slider, and optionally a top-bar icon with its own menu.\n\nHardware brightness uses DDC/CI through ddcutil (install ddcutil and give your user access to /dev/i2c-*, and enable DDC/CI in the monitor's on-screen menu). Without DDC/CI, it falls back to software dimming on X11 sessions. Brightness is read and written by a bundled Python helper (brightness.py) that runs ddcutil or xrandr.",
+  "description": "Adds one brightness slider per external monitor below GNOME's native brightness slider, and optionally a top-bar icon with the same sliders. The extension preferences also let you pick a monitor and change its brightness.\n\nHardware brightness uses DDC/CI through ddcutil (install ddcutil and give your user access to /dev/i2c-*, and enable DDC/CI in the monitor's on-screen menu). Without DDC/CI, it falls back to software dimming on X11 sessions. Brightness is read and written by a bundled Python helper (brightness.py) that runs ddcutil or xrandr.",
   "uuid": "external-brightness@almamun2b",
   "shell-version": [
     "42"
   ],
-  "version": 2,
+  "version": 3,
   "url": "https://github.com/almamun2b/external-monitor-brightness",
   "settings-schema": "org.gnome.shell.extensions.external-brightness"
 }

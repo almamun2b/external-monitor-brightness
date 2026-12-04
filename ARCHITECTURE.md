@@ -74,18 +74,27 @@ automatically, and tests fail if the copy drifts.
 
 The extension injects:
 
-- a Quick Settings slider below GNOME's native brightness control, preceded
-  by a real spacer menu item;
-- an optional top-bar icon with Increase/Decrease items (see the settings below);
+- one Quick Settings slider per external monitor below GNOME's native
+  brightness control, preceded by a real spacer menu item;
+- an optional top-bar icon whose menu has the same per-monitor sliders;
+- monitor discovery with `brightness.py list` each time a menu opens, so
+  hot-plugged monitors appear without restarting GNOME Shell; every monitor
+  has its own state and is addressed with `--display <key>`;
 - quiet `Syncing…` status, never raw CLI errors, with retries that back off
   and only run while a menu is open;
-- a serialized write queue: one `set` at a time, newest value wins, and reads
-  never override a value the user just chose.
+- a serialized write queue per monitor: one `set` at a time, newest value
+  wins, and reads never override a value the user just chose. Concurrent CLI
+  calls for different monitors are serialized by the core's DDC file lock.
+
+`prefs.js` is the extension's counterpart of the GUI: a **Display** dropdown,
+brightness slider, ±1 buttons, status line and **Refresh displays** button,
+all driven through the same bundled CLI, above the **Show in GNOME** switches.
 
 #### Settings shared by the GUI and the extension
 
 `src/gnome_extension/schemas/org.gnome.shell.extensions.external-brightness.gschema.xml`
-defines `show-system-menu` (default on) and `show-panel-icon` (default off).
+defines `show-system-menu` (default on), `show-panel-icon` (default off) and
+`selected-display` (the monitor last chosen in the preferences window).
 The extension reads them with `ExtensionUtils.getSettings()` and adds or
 removes each control on `changed::` signals. The GUI finds the compiled schema
 inside the installed extension folder and binds its **Show in GNOME**

@@ -2,8 +2,9 @@
 
 Adds an **External monitor** brightness slider directly below GNOME's native
 brightness slider in the top-right system menu, and optionally a top-bar icon with its
-own menu (slider and `±1%` items). Choose which ones are shown in the
-extension's Preferences (Extensions app → gear icon).
+own menu. With several external monitors connected, each one gets its own slider.
+The extension's Preferences (Extensions app → gear icon) let you pick a monitor
+from a dropdown and change its brightness, and choose which controls are shown.
 
 ## How it works
 
