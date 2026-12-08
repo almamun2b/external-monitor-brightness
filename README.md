@@ -32,6 +32,13 @@ copy of the extension would otherwise hide the packaged one.
 
 **1. Download and install**
 
+Without a terminal:
+[download the `.deb`](https://github.com/almamun2b/external-monitor-brightness/releases/latest/download/external-monitor-brightness_all.deb),
+then right-click the file, open it with **Software Install** and press
+**Install**.
+
+Or in a terminal:
+
 ```bash
 wget https://github.com/almamun2b/external-monitor-brightness/releases/latest/download/external-monitor-brightness_all.deb
 ```

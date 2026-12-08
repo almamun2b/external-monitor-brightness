@@ -14,9 +14,10 @@ const Me = ExtensionUtils.getCurrentExtension();
 const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const DEBOUNCE_MS = 180;
 const STEP = 1;
-// Installs ddcutil and the permission rule that hardware control needs.
+// The package installs ddcutil and the permission rule that hardware control needs.
+const PACKAGE_URL = `${Me.metadata.url}/releases/latest/download/external-monitor-brightness_all.deb`;
 const SETUP_COMMANDS = [
-    `wget ${Me.metadata.url}/releases/latest/download/external-monitor-brightness_all.deb`,
+    `wget ${PACKAGE_URL}`,
     'sudo apt install ./external-monitor-brightness_all.deb',
 ];
 
@@ -74,7 +75,14 @@ function addSwitchRow(group, settings, key, title, subtitle) {
 }
 
 function addStep(expander, title, subtitle) {
-    expander.add_row(new Adw.ActionRow({ title, subtitle }));
+    const row = new Adw.ActionRow({ title, subtitle });
+    expander.add_row(row);
+    return row;
+}
+
+// A button that opens a web address in the browser.
+function addLink(row, label, uri) {
+    row.add_suffix(new Gtk.LinkButton({ label, uri, valign: Gtk.Align.CENTER }));
 }
 
 // A command the user can select and copy into a terminal.
@@ -103,21 +111,18 @@ function createSetupGroup() {
         subtitle: 'Checking hardware control…',
     });
 
-    addStep(expander, '1. Install the helper package (Ubuntu, once)',
-        'Open a terminal and run these two commands');
+    const install = addStep(expander, '1. Install the helper package (Ubuntu, once)',
+        'Download it, open the file with Software Install and press Install');
+    addLink(install, 'Download', PACKAGE_URL);
+    addStep(expander, 'Or install from a terminal', 'Run these two commands');
     SETUP_COMMANDS.forEach(command => addCommand(expander, command));
     addStep(expander, '2. Turn on DDC/CI',
         "Use the buttons on your monitor to open its menu and enable DDC/CI");
     addStep(expander, '3. Check again',
         'Press Refresh below. If it still does not work, log out and back in');
 
-    const help = new Adw.ActionRow({ title: 'Full instructions and troubleshooting' });
-    help.add_suffix(new Gtk.LinkButton({
-        label: 'Open',
-        uri: `${Me.metadata.url}#readme`,
-        valign: Gtk.Align.CENTER,
-    }));
-    expander.add_row(help);
+    const help = addStep(expander, 'Full instructions and troubleshooting', '');
+    addLink(help, 'Open', `${Me.metadata.url}#readme`);
     group.add(expander);
 
     function update(hardware) {

@@ -9,8 +9,8 @@ Homepage: https://github.com/almamun2b/external-monitor-brightness
 
 Package: external-monitor-brightness
 Architecture: all
-Depends: ${misc:Depends}, python3, python3-gi, gir1.2-gtk-3.0, x11-xserver-utils
-Recommends: ddcutil, gnome-shell
+Depends: ${misc:Depends}, python3, python3-gi, gir1.2-gtk-3.0, x11-xserver-utils, ddcutil
+Recommends: gnome-shell
 Description: control external monitor brightness on Ubuntu
  Provides a command-line tool, a small GTK application and a GNOME Shell
  extension for increasing or decreasing external monitor brightness.
