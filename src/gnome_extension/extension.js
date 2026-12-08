@@ -66,8 +66,8 @@ let cancellables = new Set();
 
 // One entry per detected monitor, keyed by display key, in detection order.
 // When nothing is detected (yet) it holds a single placeholder with key null,
-// so the menus always show one row with a status text.
-let monitors = new Map();
+// so the menus always show one row with a status text. Null while disabled.
+let monitors = null;
 
 let quickMenu = null;
 let quickSpacer = null;
@@ -245,7 +245,10 @@ function clearRetry() {
 // Retry with exponential backoff, and only while one of our menus is open;
 // opening a menu always refreshes, so nothing polls in the background.
 function scheduleRetry() {
-    clearRetry();
+    if (retryId !== null) {
+        GLib.source_remove(retryId);
+        retryId = null;
+    }
     if (!enabled || !anyMenuOpen())
         return;
     retryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, retryDelay, () => {
@@ -626,21 +629,15 @@ function syncVisibility() {
     refreshAll();
 }
 
-function resetRequestState() {
-    for (const monitor of monitors.values())
-        retireMonitor(monitor);
-    monitors = new Map([[monitorId(null), makeMonitor(null, DEFAULT_TITLE)]]);
-    discoverInFlight = false;
-    discoveryFailures = 0;
-    retryDelay = RETRY_MS;
-}
-
 function init() {
 }
 
 function enable() {
     enabled = true;
-    resetRequestState();
+    monitors = new Map([[monitorId(null), makeMonitor(null, DEFAULT_TITLE)]]);
+    discoverInFlight = false;
+    discoveryFailures = 0;
+    retryDelay = RETRY_MS;
     settings = ExtensionUtils.getSettings();
     settingsSignals = ['changed::show-system-menu', 'changed::show-panel-icon']
         .map(signal => settings.connect(signal, () => syncVisibility()));
@@ -682,5 +679,7 @@ function disable() {
         }
     }
     menuSignals = [];
-    resetRequestState();
+    for (const monitor of monitors.values())
+        retireMonitor(monitor);
+    monitors = null;
 }
