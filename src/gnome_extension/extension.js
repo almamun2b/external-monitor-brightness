@@ -16,6 +16,7 @@
 
 const { Clutter, GLib, Gio, GObject, St } = imports.gi;
 const Main = imports.ui.main;
+const MessageTray = imports.ui.messageTray;
 const PanelMenu = imports.ui.panelMenu;
 const PopupMenu = imports.ui.popupMenu;
 const Slider = imports.ui.slider;
@@ -76,6 +77,7 @@ let panelSpacer = null;
 let menuSignals = [];
 let settings = null;
 let settingsSignals = [];
+let noticeSource = null;
 
 function clampPercent(value) {
     return Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -426,6 +428,30 @@ function removeRows(kind) {
     }
 }
 
+// -- first run ------------------------------------------------------------
+
+// Once after installing: if no monitor answers over DDC/CI, point the user to
+// the setup guide in the preferences window.
+function showSetupNotice(displays) {
+    if (settings.get_boolean('setup-notice-shown'))
+        return;
+    settings.set_boolean('setup-notice-shown', true);
+    if (displays.some(display => typeof display.ddc_number === 'number'))
+        return;
+
+    noticeSource = new MessageTray.Source('External Monitor Brightness',
+        'display-brightness-symbolic');
+    noticeSource.connect('destroy', () => {
+        noticeSource = null;
+    });
+    Main.messageTray.add(noticeSource);
+    const notification = new MessageTray.Notification(noticeSource,
+        'Finish setting up External Monitor Brightness',
+        "A one-time setup is needed to control your monitor's real brightness.");
+    notification.addAction('Show setup steps', () => ExtensionUtils.openPrefs());
+    noticeSource.showNotification(notification);
+}
+
 // -- discovery ------------------------------------------------------------
 
 function retireMonitor(monitor) {
@@ -478,6 +504,7 @@ function discoveryFailed(error) {
     if (/No external monitor/i.test(error || '')) {
         reconcile([]);
         setText(monitors.values().next().value, 'No external monitor found');
+        showSetupNotice([]);
     } else if (monitors.size === 1 && !monitors.values().next().value.key) {
         setText(monitors.values().next().value,
             discoveryFailures > QUIET_FAILURES ? 'Not responding' : 'Syncing…');
@@ -496,6 +523,7 @@ function refreshAll() {
             return;
         }
         discoveryFailures = 0;
+        showSetupNotice(state.displays);
         reconcile(state.displays);
         for (const monitor of monitors.values())
             refresh(monitor);
@@ -671,6 +699,10 @@ function disable() {
     }
     removeQuickSettings();
     destroyPanelButton();
+    if (noticeSource) {
+        noticeSource.destroy();
+        noticeSource = null;
+    }
     for (const [object, id] of menuSignals) {
         try {
             object.disconnect(id);

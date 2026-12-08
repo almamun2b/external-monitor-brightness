@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-08
+
+### Changed
+
+- The `.deb` now sets up DDC/CI access itself (udev rule for the logged-in
+  user), so no manual `sudo` commands are needed after installing it.
+
+### Added
+
+- GNOME extension: setup guide in Preferences that opens by itself while
+  hardware control is not working, a one-time notification that leads to it,
+  and the same steps in the extensions.gnome.org description.
+- A **Download** button in the setup guide for installing the `.deb` without a
+  terminal; `ddcutil` is now a required dependency of the package.
+
 ## [0.3.1] - 2026-12-08
 
 ### Fixed

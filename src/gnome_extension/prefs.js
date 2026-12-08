@@ -7,13 +7,19 @@
  * window: `--display <key>` selects the monitor, `list` detects them.
  */
 
-const { Adw, Gio, GLib, Gtk } = imports.gi;
+const { Adw, Gio, GLib, Gtk, Pango } = imports.gi;
 const ExtensionUtils = imports.misc.extensionUtils;
 
 const Me = ExtensionUtils.getCurrentExtension();
 const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const DEBOUNCE_MS = 180;
 const STEP = 1;
+// The package installs ddcutil and the permission rule that hardware control needs.
+const PACKAGE_URL = `${Me.metadata.url}/releases/latest/download/external-monitor-brightness_all.deb`;
+const SETUP_COMMANDS = [
+    `wget ${PACKAGE_URL}`,
+    'sudo apt install ./external-monitor-brightness_all.deb',
+];
 
 function init() {
 }
@@ -68,9 +74,70 @@ function addSwitchRow(group, settings, key, title, subtitle) {
     group.add(row);
 }
 
+function addStep(expander, title, subtitle) {
+    const row = new Adw.ActionRow({ title, subtitle });
+    expander.add_row(row);
+    return row;
+}
+
+// A button that opens a web address in the browser.
+function addLink(row, label, uri) {
+    row.add_suffix(new Gtk.LinkButton({ label, uri, valign: Gtk.Align.CENTER }));
+}
+
+// A command the user can select and copy into a terminal.
+function addCommand(expander, command) {
+    const label = new Gtk.Label({
+        label: command,
+        selectable: true,
+        wrap: true,
+        wrap_mode: Pango.WrapMode.WORD_CHAR,
+        xalign: 0,
+        margin_top: 8,
+        margin_bottom: 8,
+        margin_start: 12,
+        margin_end: 12,
+    });
+    label.add_css_class('monospace');
+    expander.add_row(new Gtk.ListBoxRow({ child: label, activatable: false }));
+}
+
+// What to do after installing the extension. Opens by itself while no monitor
+// answers over DDC/CI; update(true/false) is called after every detection.
+function createSetupGroup() {
+    const group = new Adw.PreferencesGroup({ title: 'Setup' });
+    const expander = new Adw.ExpanderRow({
+        title: 'Setup guide',
+        subtitle: 'Checking hardware control…',
+    });
+
+    const install = addStep(expander, '1. Install the helper package (Ubuntu, once)',
+        'Download it, open the file with Software Install and press Install');
+    addLink(install, 'Download', PACKAGE_URL);
+    addStep(expander, 'Or install from a terminal', 'Run these two commands');
+    SETUP_COMMANDS.forEach(command => addCommand(expander, command));
+    addStep(expander, '2. Turn on DDC/CI',
+        "Use the buttons on your monitor to open its menu and enable DDC/CI");
+    addStep(expander, '3. Check again',
+        'Press Refresh below. If it still does not work, log out and back in');
+
+    const help = addStep(expander, 'Full instructions and troubleshooting', '');
+    addLink(help, 'Open', `${Me.metadata.url}#readme`);
+    group.add(expander);
+
+    function update(hardware) {
+        expander.subtitle = hardware
+            ? 'Hardware control is working. Nothing else to do'
+            : 'Hardware control is not working yet. Follow these steps';
+        expander.expanded = !hardware;
+    }
+
+    return { group, update };
+}
+
 // The app-like brightness controls: monitor dropdown, slider, 1% buttons,
 // status line and a button to detect monitors again.
-function createBrightnessGroup(window, settings) {
+function createBrightnessGroup(window, settings, onDetected) {
     const group = new Adw.PreferencesGroup({
         title: 'Brightness',
         description: 'Choose an external monitor and change its brightness.',
@@ -229,6 +296,8 @@ function createBrightnessGroup(window, settings) {
             if (dead)
                 return;
             refreshButton.sensitive = true;
+            const found = (state && state.displays) || [];
+            onDetected(found.some(display => typeof display.ddc_number === 'number'));
             loadingCombo = true;
             model.splice(0, model.get_n_items(), []);
             if (error || !state || !Array.isArray(state.displays) || state.displays.length === 0) {
@@ -302,12 +371,13 @@ function fillPreferencesWindow(window) {
     const settings = ExtensionUtils.getSettings();
     const page = new Adw.PreferencesPage();
 
-    page.add(createBrightnessGroup(window, settings));
+    const setup = createSetupGroup();
+    page.add(setup.group);
+    page.add(createBrightnessGroup(window, settings, setup.update));
 
     const group = new Adw.PreferencesGroup({
         title: 'Show in GNOME',
-        description: 'Brightness control requires ddcutil and DDC/CI enabled in the monitor menu. ' +
-            'Without it, software dimming is used on X11.',
+        description: 'Choose where the brightness sliders appear.',
     });
 
     addSwitchRow(group, settings, 'show-system-menu', 'System menu sliders',
