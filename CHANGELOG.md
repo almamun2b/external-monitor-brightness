@@ -4,8 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 ### Added
 
+- Ready-made `.deb` and extension zip on the GitHub Releases page, built and
+  published automatically by GitHub Actions.
+- `make bump VERSION=x.y.z` sets the version in every file at once.
 - GNOME extension: one brightness slider per connected external monitor in the
   system menu and in the top-bar menu. Each slider controls only its own
   monitor; monitors are re-detected whenever a menu opens.

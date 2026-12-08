@@ -354,6 +354,16 @@ class ScriptTests(unittest.TestCase):
             self.assertIn(package, install)
             self.assertIn(package, control)
 
+    def test_release_versions_match(self):
+        # The release workflow tags v<debian version>, so all of these must agree.
+        debian = (ROOT / "debian" / "changelog").read_text().split("(", 1)[1].split(")", 1)[0]
+        init = (CORE / "__init__.py").read_text()
+        self.assertIn(f'__version__ = "{debian}"', init)
+        changelog = (ROOT / "CHANGELOG.md").read_text()
+        released = [line for line in changelog.splitlines()
+                    if line.startswith("## [") and "Unreleased" not in line]
+        self.assertTrue(released[0].startswith(f"## [{debian}]"), released[0])
+
 
 if __name__ == "__main__":
     unittest.main()

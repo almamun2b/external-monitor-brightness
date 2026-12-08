@@ -110,6 +110,10 @@ checkboxes to the same keys. Installers compile the schema with
   `/etc/xdg/autostart`, and the GNOME extension directory.
 - `scripts/build-extension-zip.sh` creates the extensions.gnome.org upload
   `dist/external-brightness@almamun2b.zip`.
+- `.github/workflows/release.yml` runs both builds on GitHub and publishes a
+  release for each new version on `main`.
+- `scripts/bump-version.sh` (`make bump VERSION=x.y.z`) updates every version
+  number; a test fails if they disagree.
 
 The extension UUID `external-brightness@almamun2b` is fixed in
 `metadata.json` and used unchanged by the zip, the `.deb` and `make install`.

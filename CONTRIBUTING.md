@@ -24,4 +24,6 @@ in `ARCHITECTURE.md`.
 - The extension UUID is `external-brightness@almamun2b` everywhere; don't
   derive it from the local username.
 
-Open a pull request with a clear description and the checks you ran.
+Open a pull request with a clear description and the checks you ran. Add a
+line under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
+Releases are published by GitHub Actions; see `PUBLISHING.md`.

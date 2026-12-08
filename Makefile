@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: all check test syntax sync-extension-cli deb extension-zip install uninstall clean
+.PHONY: all check test syntax sync-extension-cli deb extension-zip bump install uninstall clean
 
 all: check
 
@@ -24,6 +24,9 @@ deb: sync-extension-cli
 
 extension-zip: sync-extension-cli
 	bash scripts/build-extension-zip.sh
+
+bump:
+	bash scripts/bump-version.sh $(VERSION)
 
 install: sync-extension-cli
 	bash scripts/install.sh
