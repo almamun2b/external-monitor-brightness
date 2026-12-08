@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-08
+
+### Fixed
+
+- GNOME extension: disconnect the setup notice's signal in `disable()`
+  (extensions.gnome.org review warning EGO-L-003).
+
 ## [0.3.2] - 2026-12-08
 
 ### Changed

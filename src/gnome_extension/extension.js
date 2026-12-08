@@ -78,6 +78,7 @@ let menuSignals = [];
 let settings = null;
 let settingsSignals = [];
 let noticeSource = null;
+let noticeSignalId = null;
 
 function clampPercent(value) {
     return Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -441,8 +442,9 @@ function showSetupNotice(displays) {
 
     noticeSource = new MessageTray.Source('External Monitor Brightness',
         'display-brightness-symbolic');
-    noticeSource.connect('destroy', () => {
+    noticeSignalId = noticeSource.connect('destroy', () => {
         noticeSource = null;
+        noticeSignalId = null;
     });
     Main.messageTray.add(noticeSource);
     const notification = new MessageTray.Notification(noticeSource,
@@ -700,6 +702,8 @@ function disable() {
     removeQuickSettings();
     destroyPanelButton();
     if (noticeSource) {
+        noticeSource.disconnect(noticeSignalId);
+        noticeSignalId = null;
         noticeSource.destroy();
         noticeSource = null;
     }

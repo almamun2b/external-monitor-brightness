@@ -379,6 +379,7 @@ class ScriptTests(unittest.TestCase):
         extension = (EXTENSION / "extension.js").read_text()
         self.assertIn("ExtensionUtils.openPrefs()", extension)
         self.assertIn("noticeSource.destroy()", extension)
+        self.assertIn("noticeSource.disconnect(noticeSignalId)", extension)
 
     def test_release_versions_match(self):
         # The release workflow tags v<debian version>, so all of these must agree.
