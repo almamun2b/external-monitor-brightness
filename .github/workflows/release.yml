@@ -37,6 +37,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends ./dist/*_all.deb
           external-brightness --help
+          test -f /lib/udev/rules.d/60-external-monitor-brightness.rules
 
       - name: Collect release files
         run: |

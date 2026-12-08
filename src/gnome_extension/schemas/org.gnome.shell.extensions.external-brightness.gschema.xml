@@ -17,5 +17,10 @@
       <summary>Monitor selected in the preferences window</summary>
       <description>Key of the external monitor shown in the extension preferences window. Empty means the first detected monitor.</description>
     </key>
+    <key name="setup-notice-shown" type="b">
+      <default>false</default>
+      <summary>The first-run setup notice was handled</summary>
+      <description>Set after the extension has checked once whether hardware control needs setting up.</description>
+    </key>
   </schema>
 </schemalist>

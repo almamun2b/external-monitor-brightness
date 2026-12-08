@@ -155,7 +155,8 @@ class ScriptTests(unittest.TestCase):
         defaults = {key.get("name"): key.findtext("default") for key in schema.findall("key")}
         self.assertEqual(
             defaults,
-            {"show-system-menu": "true", "show-panel-icon": "false", "selected-display": "''"},
+            {"show-system-menu": "true", "show-panel-icon": "false", "selected-display": "''",
+             "setup-notice-shown": "false"},
         )
         metadata = json.loads((EXTENSION / "metadata.json").read_text())
         self.assertEqual(metadata["settings-schema"], SCHEMA_ID)
@@ -354,6 +355,30 @@ class ScriptTests(unittest.TestCase):
         ):
             self.assertIn(package, install)
             self.assertIn(package, control)
+
+    def test_debian_package_grants_ddc_access(self):
+        rules = (ROOT / "debian" / "external-monitor-brightness.udev").read_text()
+        active = [line for line in rules.splitlines() if line and not line.startswith("#")]
+        self.assertTrue(active)
+        for line in active:
+            # Graphics-card buses only, and only for the logged-in user.
+            self.assertIn('ATTRS{class}=="0x03', line)
+            self.assertIn('TAG+="uaccess"', line)
+            self.assertNotIn("MODE=", line)
+        postinst = (ROOT / "debian" / "external-monitor-brightness.postinst").read_text()
+        self.assertIn("udevadm trigger --subsystem-match=i2c-dev", postinst)
+        self.assertIn("#DEBHELPER#", postinst)
+
+    def test_extension_explains_setup_after_install(self):
+        package = "releases/latest/download/external-monitor-brightness_all.deb"
+        metadata = json.loads((EXTENSION / "metadata.json").read_text())
+        self.assertIn(f"{metadata['url']}/{package}", metadata["description"])
+        prefs = (EXTENSION / "prefs.js").read_text()
+        self.assertIn(package, prefs)
+        self.assertIn("'Setup guide'", prefs)
+        extension = (EXTENSION / "extension.js").read_text()
+        self.assertIn("ExtensionUtils.openPrefs()", extension)
+        self.assertIn("noticeSource.destroy()", extension)
 
     def test_release_versions_match(self):
         # The release workflow tags v<debian version>, so all of these must agree.

@@ -49,37 +49,10 @@ Older versions and checksums (`SHA256SUMS`) are on the
 gnome-extensions enable external-brightness@almamun2b
 ```
 
-**3. Allow hardware (DDC/CI) control** — once per machine, then log out and in
-
-```bash
-echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf
-```
-
-```bash
-sudo modprobe i2c-dev
-```
-
-```bash
-sudo groupadd -f i2c
-```
-
-```bash
-sudo usermod -aG i2c "$USER"
-```
-
-```bash
-echo 'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' | sudo tee /etc/udev/rules.d/60-i2c-brightness.rules
-```
-
-```bash
-sudo udevadm control --reload-rules
-```
-
-```bash
-sudo udevadm trigger --subsystem-match=i2c-dev
-```
-
-Also make sure **DDC/CI** is enabled in the monitor's on-screen menu.
+**Hardware (DDC/CI) control needs no extra setup.** The package installs
+`ddcutil` and a udev rule that gives the logged-in user access to the graphics
+card's I2C buses. Just make sure **DDC/CI** is enabled in the monitor's
+on-screen menu.
 
 **Commands and shortcuts.** The package names its commands
 `external-brightness` and `external-brightness-gui` (a source install calls
@@ -89,6 +62,15 @@ add them under Settings → Keyboard → Custom Shortcuts with the commands
 
 **Update:** download the new `.deb` and install it the same way.
 **Remove:** `sudo apt remove external-monitor-brightness`
+
+## Installed only the extension?
+
+An extension from extensions.gnome.org cannot change system permissions. Its
+Preferences show these steps as a **Setup guide**.
+Without them it can only dim the picture in software on X11, and does nothing
+on Wayland. Install the `.deb` above once to enable hardware control; your
+installed extension uses it too. Log out and back in if the slider does not
+update.
 
 ## Install from source
 
@@ -181,7 +163,7 @@ scaled to the monitor's reported maximum (usually 100).
 | Problem | What to do |
 |---|---|
 | Slider missing from the system menu | Log out and back in, then check `gnome-extensions info external-brightness@almamun2b`. |
-| Menu says software mode / only dims the image | Do step 3 above and enable DDC/CI in the monitor's menu; check with `ddcutil detect`. |
+| Menu says software mode / only dims the image | Install the `.deb` and enable DDC/CI in the monitor's menu; check with `ddcutil detect`. |
 | Monitor not listed | `external-brightness --rescan list` (source install: `brightness --rescan list`). |
 | Nothing changes on Wayland | Software dimming needs X11; on Wayland only DDC/CI works. |
 
