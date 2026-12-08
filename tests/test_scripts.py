@@ -212,7 +212,8 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("['--display', monitor.key]", extension)
         self.assertIn("runCli(['list']", extension)
         self.assertIn("function reconcile(displays)", extension)
-        self.assertIn("let monitors = new Map()", extension)
+        self.assertIn("let monitors = null;", extension)
+        self.assertIn("monitors = null;\n}", extension)
         self.assertIn("function addQuickRows()", extension)
         self.assertIn("function addPanelRows()", extension)
         # Each monitor has its own request state; none is shared globally.

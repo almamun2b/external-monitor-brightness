@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-08
+
+### Fixed
+
+- GNOME extension: release the monitor list in `disable()` and remove a pending
+  retry timer right where a new one is created (extensions.gnome.org review
+  warnings EGO-L-005 and EGO-L-007).
+
 ## [0.3.0] - 2026-12-08
 
 ### Added
