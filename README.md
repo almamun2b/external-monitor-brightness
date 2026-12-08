@@ -1,5 +1,8 @@
 # External Monitor Brightness (Ubuntu / GNOME)
 
+[![build-and-release](https://github.com/almamun2b/external-monitor-brightness/actions/workflows/release.yml/badge.svg)](https://github.com/almamun2b/external-monitor-brightness/actions/workflows/release.yml)
+[![latest release](https://img.shields.io/github/v/release/almamun2b/external-monitor-brightness)](https://github.com/almamun2b/external-monitor-brightness/releases/latest)
+
 A small app for increasing and decreasing the brightness of **external**
 monitors. It uses DDC/CI through `ddcutil` for real hardware brightness and
 automatically falls back to `xrandr` gamma dimming when DDC/CI is unavailable.
@@ -19,6 +22,74 @@ It ships:
 - GNOME shortcuts `Ctrl+Alt+Up` / `Ctrl+Alt+Down`,
 - automatic saving/restoring of brightness per monitor after reboot/login.
 
+## Install the `.deb` (recommended)
+
+Tested target: **Ubuntu 22.04 with GNOME Shell 42**. The CLI and GUI are plain
+Python/GTK, but the Shell extension only loads on GNOME 42.
+
+If you installed from source before, run `make uninstall` first: the per-user
+copy of the extension would otherwise hide the packaged one.
+
+**1. Download and install**
+
+```bash
+wget https://github.com/almamun2b/external-monitor-brightness/releases/latest/download/external-monitor-brightness_all.deb
+```
+
+```bash
+sudo apt install ./external-monitor-brightness_all.deb
+```
+
+Older versions and checksums (`SHA256SUMS`) are on the
+[Releases page](https://github.com/almamun2b/external-monitor-brightness/releases).
+
+**2. Enable the extension** (log out and back in first, so GNOME sees it)
+
+```bash
+gnome-extensions enable external-brightness@almamun2b
+```
+
+**3. Allow hardware (DDC/CI) control** — once per machine, then log out and in
+
+```bash
+echo i2c-dev | sudo tee /etc/modules-load.d/i2c-dev.conf
+```
+
+```bash
+sudo modprobe i2c-dev
+```
+
+```bash
+sudo groupadd -f i2c
+```
+
+```bash
+sudo usermod -aG i2c "$USER"
+```
+
+```bash
+echo 'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"' | sudo tee /etc/udev/rules.d/60-i2c-brightness.rules
+```
+
+```bash
+sudo udevadm control --reload-rules
+```
+
+```bash
+sudo udevadm trigger --subsystem-match=i2c-dev
+```
+
+Also make sure **DDC/CI** is enabled in the monitor's on-screen menu.
+
+**Commands and shortcuts.** The package names its commands
+`external-brightness` and `external-brightness-gui` (a source install calls
+them `brightness` and `brightness-gui`). It does not add keyboard shortcuts;
+add them under Settings → Keyboard → Custom Shortcuts with the commands
+`external-brightness up 1` and `external-brightness down 1`.
+
+**Update:** download the new `.deb` and install it the same way.
+**Remove:** `sudo apt remove external-monitor-brightness`
+
 ## Install from source
 
 ```bash
@@ -36,6 +107,9 @@ If hardware control still fails, log out and back in once and make sure
 **DDC/CI** is enabled in the monitor's on-screen menu.
 
 ## Usage
+
+With the `.deb`, type `external-brightness` where these examples say
+`brightness`.
 
 ```bash
 brightness list                 # detected external monitors
@@ -102,28 +176,25 @@ Some USB-C adapters, docks and monitors with DDC/CI disabled in their OSD
 block hardware control. Brightness is a 0–100 percentage; DDC values are
 scaled to the monitor's reported maximum (usually 100).
 
-## Distribution
+## Troubleshooting
 
-- **GitHub**: source repository with tagged releases.
-- **GNOME Extensions**: `make extension-zip` builds a self-contained upload zip,
-  `dist/external-brightness@almamun2b.zip` (the extension bundles its own CLI
-  copy).
-- **Ubuntu PPA / `.deb`**: `make deb` builds a local package into `dist/`; see
-  `PUBLISHING.md` for PPA upload steps.
+| Problem | What to do |
+|---|---|
+| Slider missing from the system menu | Log out and back in, then check `gnome-extensions info external-brightness@almamun2b`. |
+| Menu says software mode / only dims the image | Do step 3 above and enable DDC/CI in the monitor's menu; check with `ddcutil detect`. |
+| Monitor not listed | `external-brightness --rescan list` (source install: `brightness --rescan list`). |
+| Nothing changes on Wayland | Software dimming needs X11; on Wayland only DDC/CI works. |
 
-### After installing the `.deb`
+## Releases
 
-The package installs the CLI (`external-brightness`), the GUI and a system-wide
-GNOME extension, but it does not change per-user settings. Enable the
-extension once and log out and back in:
+Pushing to `main` builds the `.deb` and the extension zip on GitHub Actions. A
+new GitHub Release is published whenever the version number is new:
 
 ```bash
-gnome-extensions enable external-brightness@almamun2b
+make bump VERSION=0.4.0
 ```
 
-For hardware (DDC/CI) control your user also needs access to `/dev/i2c-*`.
-`./install.sh` from this repository sets that up and adds the keyboard
-shortcuts.
+See `PUBLISHING.md` for the full steps, GNOME Extensions and PPA uploads.
 
 Licensed under the MIT License — see `LICENSE`.
 

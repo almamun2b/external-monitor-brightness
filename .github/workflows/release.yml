@@ -1,0 +1,89 @@
+# Every push and pull request: run the checks and build the .deb and extension zip.
+# Pushes to main also publish a GitHub Release when the version in
+# debian/changelog has not been released yet.
+name: build-and-release
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Ubuntu 22.04 matches the package's target (jammy, GNOME Shell 42).
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends debhelper dpkg-dev libglib2.0-bin lintian
+
+      - name: Run project checks
+        run: make check
+
+      - name: Build .deb and extension zip
+        run: make deb extension-zip
+
+      - name: Lint the package
+        run: lintian --fail-on error dist/*.changes
+
+      - name: Install the package and run it
+        run: |
+          sudo apt-get install -y --no-install-recommends ./dist/*_all.deb
+          external-brightness --help
+
+      - name: Collect release files
+        run: |
+          mkdir release
+          cp dist/*_all.deb dist/*.zip release/
+          # Fixed name, so releases/latest/download/... always works.
+          cp dist/*_all.deb release/external-monitor-brightness_all.deb
+          (cd release && sha256sum -- *.deb *.zip > SHA256SUMS)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: release/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: release
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(dpkg-parsechangelog -S Version)"
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+              echo "::notice::$tag is already released. Run 'make bump VERSION=x.y.z' to publish a new one."
+              exit 0
+          fi
+          awk -v heading="## [$version]" '
+              index($0, heading) == 1 { found = 1; next }
+              found && /^## \[/ { exit }
+              found
+          ' CHANGELOG.md > notes.md
+          gh release create "$tag" release/* \
+              --target "$GITHUB_SHA" \
+              --title "$tag" \
+              --notes-file notes.md

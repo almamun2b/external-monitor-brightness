@@ -4,20 +4,42 @@ This project is published as a GitHub repository
 (`almamun2b/external-monitor-brightness`), a GNOME Shell extension
 (`external-brightness@almamun2b`), and an Ubuntu `.deb`/PPA package.
 
-## 1. GitHub
+## 1. GitHub Releases (automatic)
 
-Create an empty public repository named `external-monitor-brightness` under
-`almamun2b`, then:
+`.github/workflows/release.yml` runs on every push and pull request: it runs
+`make check`, builds the `.deb` and extension zip, lints and installs the
+package, and keeps the files as the `packages` artifact of the run.
 
-```bash
-git remote add origin git@github.com:almamun2b/external-monitor-brightness.git
-git push -u origin main
-git tag -a v0.2.0 -m "Release 0.2.0"
-git push origin v0.2.0
-```
+On `main` it also publishes release `v<version>` when that version has no
+release yet, with these files:
 
-Create a GitHub Release from the tag. Attach the extension zip built below
-and, optionally, a source tarball.
+- `external-monitor-brightness_<version>_all.deb`
+- `external-monitor-brightness_all.deb` (same file under a fixed name)
+- `external-brightness@almamun2b.zip`
+- `SHA256SUMS`
+
+To publish a new version:
+
+1. Describe the changes under `## [Unreleased]` in `CHANGELOG.md`. That text
+   becomes the release notes.
+2. Set the version:
+
+   ```bash
+   make bump VERSION=0.4.0
+   ```
+
+3. Commit and push:
+
+   ```bash
+   git commit -am "chore: release 0.4.0"
+   ```
+
+   ```bash
+   git push
+   ```
+
+Do not create the tag by hand; the workflow creates it with the release. A push
+that keeps the same version only builds and does not change existing releases.
 
 ## 2. GNOME Extensions (extensions.gnome.org)
 
@@ -60,7 +82,7 @@ make deb
 # equivalent: ./scripts/build-deb.sh
 ```
 
-This puts `external-monitor-brightness_0.2.0_all.deb` in `dist/`, together with the
+This puts `external-monitor-brightness_<version>_all.deb` in `dist/`, together with the
 `.buildinfo` and `.changes` files from the build (only the `.deb` is needed to install).
 
 For a PPA:
@@ -79,17 +101,9 @@ For a PPA:
 
    ```bash
    debuild -S -sa
-   dput ppa:almamun2b/external-monitor-brightness ../external-monitor-brightness_0.2.0_source.changes
+   dput ppa:almamun2b/external-monitor-brightness ../external-monitor-brightness_<version>_source.changes
    make clean
    ```
 
 The Debian maintainer is set to `almamun2b <almamun2b@gmail.com>` in
 `debian/control` and `debian/changelog`.
-
-## Before each release
-
-- Bump the version in `debian/changelog`,
-  `src/gnome_extension/metadata.json`, `src/external_brightness/__init__.py`,
-  and `CHANGELOG.md`.
-- Run `make check`.
-- Run `make sync-extension-cli` and rebuild the zip.
