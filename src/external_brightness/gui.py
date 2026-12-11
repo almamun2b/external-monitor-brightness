@@ -18,7 +18,7 @@ from typing import Callable, Optional
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk
 
 from . import core
 
@@ -107,7 +107,7 @@ class Worker:
                 result, error = job(), None
             except core.BrightnessError as exc:
                 result, error = None, str(exc)
-            except Exception as exc:  # keep the worker alive on unexpected errors
+            except Exception as exc:
                 result, error = None, f"Unexpected error: {core.short(exc)}"
             GLib.idle_add(self._deliver, done, result, error)
 
@@ -136,7 +136,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
         self.loading = False
         self.loading_combo = False
         self.debounce_id: Optional[int] = None
-        # Bumped on every user change or display switch; older reads are stale.
         self.generation = 0
         self.lock = threading.Lock()
         self.pending_set: Optional[tuple] = None
@@ -160,7 +159,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
             Gtk.Orientation.HORIZONTAL, 0, 100, 1
         )
         self.scale.set_digits(0)
-        # The percentage is shown in value_label; don't draw it twice.
         self.scale.set_draw_value(False)
         self.scale.set_hexpand(True)
         self.scale.connect("value-changed", self.on_scale_changed)
@@ -210,7 +208,7 @@ class BrightnessWindow(Gtk.ApplicationWindow):
         grid.attach(self.system_menu_check, 0, row + 2, 3, 1)
         grid.attach(self.panel_icon_check, 0, row + 3, 3, 1)
 
-        # Keep a reference: the bindings only live as long as this object.
+
         self.extension_settings = load_extension_settings()
         if self.extension_settings is None:
             for check in (self.system_menu_check, self.panel_icon_check):
@@ -224,8 +222,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
             ("show-panel-icon", self.panel_icon_check),
         ):
             self.extension_settings.bind(key, check, "active", Gio.SettingsBindFlags.DEFAULT)
-
-    # -- helpers ---------------------------------------------------------
 
     def selected_key(self) -> Optional[str]:
         return self.combo.get_active_id() if self.controller is not None else None
@@ -265,8 +261,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
             raise core.BrightnessError("No external monitor found")
         return controller
 
-    # -- display discovery -------------------------------------------------
-
     def reload(self, refresh: bool) -> None:
         self.cancel_debounce()
         self.generation += 1
@@ -297,8 +291,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
         self.combo.set_sensitive(len(controller.displays) > 1)
         self.refresh_value()
 
-    # -- reading -----------------------------------------------------------
-
     def refresh_value(self) -> None:
         key = self.selected_key()
         if key is None:
@@ -313,7 +305,7 @@ class BrightnessWindow(Gtk.ApplicationWindow):
 
     def _on_read(self, generation: int, key: str, state, error: Optional[str]) -> None:
         if generation != self.generation or key != self.selected_key():
-            return  # the user moved the slider or switched display meanwhile
+            return
         self.set_controls_enabled(True)
         self.combo.set_sensitive(len(self.controller.displays) > 1)
         if error:
@@ -321,8 +313,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
             return
         self.show_value(state["value"])
         self.status_from_state(state)
-
-    # -- writing -----------------------------------------------------------
 
     def queue_set(self, value: int) -> None:
         """Send ``value``; while a write is running only the newest value is kept."""
@@ -348,7 +338,7 @@ class BrightnessWindow(Gtk.ApplicationWindow):
         with self.lock:
             newer = self.set_queued
         if newer or self.debounce_id is not None:
-            return  # a newer value is on its way; don't report a stale one
+            return
         if error:
             self.set_status(f"Could not set brightness: {error}", error=True)
             return
@@ -361,8 +351,6 @@ class BrightnessWindow(Gtk.ApplicationWindow):
         if self.debounce_id is not None:
             self.cancel_debounce()
             self.queue_set(int(round(self.scale.get_value())))
-
-    # -- signal handlers ---------------------------------------------------
 
     def on_display_changed(self, combo: Gtk.ComboBoxText) -> None:
         if self.loading_combo:
@@ -432,7 +420,6 @@ class BrightnessApplication(Gtk.Application):
 
 
 def main() -> int:
-    # Match the window to external-brightness.desktop (WM_CLASS) in the dock.
     GLib.set_prgname("external-brightness")
     return BrightnessApplication().run(sys.argv)
 

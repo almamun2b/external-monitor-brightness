@@ -28,7 +28,6 @@ From the repository root, run:
 
 ```bash
 make install
-# equivalent: ./install.sh
 ```
 
 It copies this folder into

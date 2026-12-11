@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Build a clean extensions.gnome.org upload zip.
-# Usage: ./scripts/build-extension-zip.sh
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -8,7 +6,6 @@ PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$PROJECT_DIR/dist"
 UUID="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["uuid"])' "$PROJECT_DIR/src/gnome_extension/metadata.json")"
 ZIP_PATH="$DIST_DIR/${UUID}.zip"
-# Stage in a temporary folder so dist/ only holds the finished zip.
 BUILD_DIR="$(mktemp -d)"
 trap 'rm -rf "$BUILD_DIR"' EXIT
 
@@ -16,6 +13,7 @@ mkdir -p "$DIST_DIR"
 rm -f "$ZIP_PATH"
 cp "$PROJECT_DIR/src/gnome_extension/extension.js" "$BUILD_DIR/extension.js"
 cp "$PROJECT_DIR/src/gnome_extension/prefs.js" "$BUILD_DIR/prefs.js"
+cp "$PROJECT_DIR/src/gnome_extension/monitor_utils.js" "$BUILD_DIR/monitor_utils.js"
 cp "$PROJECT_DIR/src/gnome_extension/metadata.json" "$BUILD_DIR/metadata.json"
 cp "$PROJECT_DIR/src/gnome_extension/README.md" "$BUILD_DIR/README.md"
 cp "$PROJECT_DIR/src/gnome_extension/brightness.py" "$BUILD_DIR/brightness.py"

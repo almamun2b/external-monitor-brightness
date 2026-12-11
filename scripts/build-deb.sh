@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# Build a local binary .deb of external-monitor-brightness.
-# Usage: ./scripts/build-deb.sh
-#
-# All outputs (.deb, .buildinfo, .changes) end up in dist/. dpkg-buildpackage
-# always writes them to the parent folder, so they are moved afterwards, and
-# its temporary files under debian/ are removed.
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

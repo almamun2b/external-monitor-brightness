@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Remove the external-monitor brightness app installed by install.sh.
 set -euo pipefail
 
 BIN_DIR="$HOME/.local/bin"
@@ -23,7 +22,6 @@ rm -f "$LIB_DIR/brightness.py" "$LIB_DIR/brightness-gui.py"
 rmdir "$LIB_DIR" 2>/dev/null || true
 
 echo "==> Removing GNOME Shell extension and restore entry"
-# The current UUID, plus the per-user UUID used by older installs.
 EXT_UUIDS=("external-brightness@almamun2b" "external-brightness@$(id -un)")
 EXT_ROOT="$HOME/.local/share/gnome-shell/extensions"
 AUTOSTART_FILE="$HOME/.config/autostart/external-brightness-restore.desktop"

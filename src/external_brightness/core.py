@@ -24,7 +24,6 @@ from typing import Callable, Optional
 
 BRIGHTNESS_VCP = "10"
 INTERNAL_PREFIXES = ("edp", "lvds", "dsi")
-# XWayland's virtual outputs: xrandr can't dim real monitors under Wayland.
 VIRTUAL_PREFIXES = ("xwayland",)
 DEFAULT_STEP = 1
 GAMMA_FLOOR = 0.15
@@ -140,8 +139,6 @@ def load_state(path: Optional[str] = None) -> dict:
 def save_state(display: Display, value: int, path: Optional[str] = None) -> None:
     """Remember a monitor's brightness, writing the file atomically."""
     path = path or STATE_PATH
-    # The GUI, CLI and Shell extension may save at the same time; lock the
-    # read-modify-write so no monitor's value is lost.
     with file_lock(f"{path}.lock"):
         data = load_state(path)
         data["version"] = STATE_VERSION
@@ -323,7 +320,6 @@ def hardware_fingerprint(root: Optional[str] = None) -> Optional[str]:
         parts.append(f"{name}={status}:{digest}")
     if not parts:
         return None
-    # xrandr (gamma) availability depends on the X display of the caller.
     parts.append(f"DISPLAY={os.environ.get('DISPLAY', '')}")
     return "|".join(parts)
 
@@ -348,8 +344,6 @@ class DdcBackend(Backend):
 
     @staticmethod
     def _selection(display: Display) -> list:
-        # --bus talks to the monitor directly; the other selectors make ddcutil
-        # re-scan every display first (~0.6 s slower per call).
         if display.i2c_bus is not None:
             return ["--bus", str(display.i2c_bus)]
         if display.mfg and display.model and display.serial:
@@ -389,7 +383,6 @@ class DdcBackend(Backend):
         if not maximum or maximum <= 0:
             _, maximum = self.get_raw(display)
         raw = clamp(int(value * maximum / 100 + 0.5), 0, maximum)
-        # --noverify skips ddcutil's read-back; communication errors still fail.
         self._run(display, "--noverify", "setvcp", BRIGHTNESS_VCP, str(raw))
         return value
 
@@ -467,8 +460,6 @@ def discover(details: bool = False) -> tuple:
         warnings.append(f"Software dimming unavailable: {short(exc)}")
     gamma_names = {display.key for display in gamma_displays}
 
-    # Older ddcutil builds (e.g. 1.2) don't report the DRM connector; sysfs
-    # links each connector to its I2C bus, which identifies the xrandr output.
     for display in ddc_displays:
         if display.connector or display.i2c_bus is None:
             continue
@@ -482,8 +473,6 @@ def discover(details: bool = False) -> tuple:
 
     known = {d.xrandr_output for d in ddc_displays if d.xrandr_output}
     for display in gamma_displays:
-        # Some ddcutil builds don't report a DRM connector. With exactly one
-        # external monitor of each kind, they are the same physical display.
         if (
             len(ddc_displays) == 1
             and len(gamma_displays) == 1
@@ -558,9 +547,6 @@ def load_discovery(refresh: bool = False) -> tuple:
     result = discover(details=True)
     displays, warnings = result[0], result[1]
     cacheable = bool(result[2]) if len(result) > 2 else False
-    # Only cache when a DDC/CI monitor answered. Right after login or hotplug
-    # ddcutil can briefly see nothing; caching that would pin the session to
-    # software gamma. Gamma-only setups simply detect on every call.
     has_ddc = any(display.ddc_number is not None for display in displays)
     if not (fingerprint and cacheable and has_ddc):
         return displays, warnings, None
@@ -667,7 +653,6 @@ class Controller:
                 raise
             error = exc
             if self.from_cache:
-                # The cached bus may be stale (e.g. after a driver reload).
                 fresh = self._rediscover(display)
                 if fresh is not None and fresh.ddc_number is not None:
                     display = fresh

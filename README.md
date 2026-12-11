@@ -83,7 +83,6 @@ update.
 
 ```bash
 make install
-# equivalent: ./install.sh
 ```
 
 The installer installs `ddcutil` if needed, configures i2c permissions,

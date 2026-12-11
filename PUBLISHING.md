@@ -79,7 +79,6 @@ Local binary build:
 
 ```bash
 make deb
-# equivalent: ./scripts/build-deb.sh
 ```
 
 This puts `external-monitor-brightness_<version>_all.deb` in `dist/`, together with the

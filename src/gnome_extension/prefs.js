@@ -1,20 +1,11 @@
-/* External Monitor Brightness - preferences (GNOME Shell 42)
- * Works like the standalone app: pick a monitor from the dropdown and change
- * its brightness. Below that, choose which controls the extension shows in
- * GNOME; those changes apply live.
- *
- * Hardware calls go through the bundled brightness.py CLI and never block the
- * window: `--display <key>` selects the monitor, `list` detects them.
- */
-
 const { Adw, Gio, GLib, Gtk, Pango } = imports.gi;
 const ExtensionUtils = imports.misc.extensionUtils;
 
 const Me = ExtensionUtils.getCurrentExtension();
+const MonitorUtils = Me.imports.monitor_utils;
 const CLI = GLib.build_filenamev([Me.path, 'brightness.py']);
 const DEBOUNCE_MS = 180;
 const STEP = 1;
-// The package installs ddcutil and the permission rule that hardware control needs.
 const PACKAGE_URL = `${Me.metadata.url}/releases/latest/download/external-monitor-brightness_all.deb`;
 const SETUP_COMMANDS = [
     `wget ${PACKAGE_URL}`,
@@ -24,11 +15,6 @@ const SETUP_COMMANDS = [
 function init() {
 }
 
-function clampPercent(value) {
-    return Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
-}
-
-// Run the CLI asynchronously; callback(state, error) gets the parsed JSON.
 function runCli(argumentsList, callback) {
     const argv = ['python3', CLI, '--json'].concat(argumentsList);
     let process;
@@ -80,12 +66,10 @@ function addStep(expander, title, subtitle) {
     return row;
 }
 
-// A button that opens a web address in the browser.
 function addLink(row, label, uri) {
     row.add_suffix(new Gtk.LinkButton({ label, uri, valign: Gtk.Align.CENTER }));
 }
 
-// A command the user can select and copy into a terminal.
 function addCommand(expander, command) {
     const label = new Gtk.Label({
         label: command,
@@ -102,8 +86,6 @@ function addCommand(expander, command) {
     expander.add_row(new Gtk.ListBoxRow({ child: label, activatable: false }));
 }
 
-// What to do after installing the extension. Opens by itself while no monitor
-// answers over DDC/CI; update(true/false) is called after every detection.
 function createSetupGroup() {
     const group = new Adw.PreferencesGroup({ title: 'Setup' });
     const expander = new Adw.ExpanderRow({
@@ -135,8 +117,6 @@ function createSetupGroup() {
     return { group, update };
 }
 
-// The app-like brightness controls: monitor dropdown, slider, 1% buttons,
-// status line and a button to detect monitors again.
 function createBrightnessGroup(window, settings, onDetected) {
     const group = new Adw.PreferencesGroup({
         title: 'Brightness',
@@ -150,7 +130,6 @@ function createBrightnessGroup(window, settings, onDetected) {
     const scaleRow = new Adw.ActionRow({ title: 'Brightness' });
     const scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1);
     scale.set_digits(0);
-    // The percentage is shown next to the slider; don't draw it twice.
     scale.set_draw_value(false);
     scale.set_hexpand(true);
     scale.set_valign(Gtk.Align.CENTER);
@@ -188,7 +167,6 @@ function createBrightnessGroup(window, settings, onDetected) {
     let loadingCombo = false;
     let dead = false;
     let debounceId = null;
-    // Bumped on every user change or display switch; older reads are stale.
     let generation = 0;
     let pendingSet = null;
     let setRunning = false;
@@ -235,7 +213,6 @@ function createBrightnessGroup(window, settings, onDetected) {
         runCli(['--display', key, 'set', String(value)], (state, error) => {
             setRunning = false;
             if (pendingSet) {
-                // A newer value arrived meanwhile; send it instead of showing a stale one.
                 runSet();
                 return;
             }
@@ -248,7 +225,6 @@ function createBrightnessGroup(window, settings, onDetected) {
         });
     }
 
-    // Send a value; while a write is running only the newest value is kept.
     function queueSet(value) {
         if (selectedKey === null)
             return;
@@ -266,7 +242,6 @@ function createBrightnessGroup(window, settings, onDetected) {
         const key = selectedKey;
         setStatus('Reading brightness…');
         runCli(['--display', key, 'get'], (state, error) => {
-            // The user moved the slider or switched display meanwhile.
             if (dead || current !== generation || key !== selectedKey)
                 return;
             setControlsSensitive(true);
@@ -274,14 +249,14 @@ function createBrightnessGroup(window, settings, onDetected) {
                 setStatus(`Could not read brightness: ${error}`, true);
                 return;
             }
-            showValue(clampPercent(state.value));
+            showValue(MonitorUtils.clampPercent(state.value));
             statusFromState(state);
         });
     }
 
     function applyStep(delta) {
         cancelDebounce();
-        const target = clampPercent(Math.round(scale.get_value()) + delta);
+        const target = MonitorUtils.clampPercent(Math.round(scale.get_value()) + delta);
         showValue(target);
         queueSet(target);
     }
@@ -337,7 +312,7 @@ function createBrightnessGroup(window, settings, onDetected) {
     scale.connect('value-changed', () => {
         if (loading)
             return;
-        const value = clampPercent(scale.get_value());
+        const value = MonitorUtils.clampPercent(scale.get_value());
         valueLabel.label = `${value}%`;
         generation += 1;
         cancelDebounce();
@@ -352,11 +327,10 @@ function createBrightnessGroup(window, settings, onDetected) {
     plusButton.connect('clicked', () => applyStep(STEP));
     refreshButton.connect('clicked', () => reload(true));
 
-    // Don't lose a value still waiting in the debounce timer when the window closes.
     window.connect('close-request', () => {
         if (debounceId !== null) {
             cancelDebounce();
-            queueSet(clampPercent(scale.get_value()));
+            queueSet(MonitorUtils.clampPercent(scale.get_value()));
         }
         dead = true;
         return false;
@@ -387,6 +361,5 @@ function fillPreferencesWindow(window) {
 
     page.add(group);
     window.add(page);
-    // Keep the settings object alive as long as the window.
     window._externalBrightnessSettings = settings;
 }

@@ -12,6 +12,7 @@ syntax:
 	bash -n scripts/*.sh install.sh uninstall.sh build-deb.sh build-extension-zip.sh
 	node --check src/gnome_extension/extension.js
 	node --check src/gnome_extension/prefs.js
+	node --check src/gnome_extension/monitor_utils.js
 	glib-compile-schemas --strict --dry-run src/gnome_extension/schemas
 
 check: syntax test

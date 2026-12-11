@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Install external-monitor brightness control (DDC/CI + xrandr fallback).
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,7 +14,6 @@ UDEV_RULE="/etc/udev/rules.d/60-i2c-brightness.rules"
 say() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 
-# Ask for sudo only when a package or the udev rule actually needs it.
 need_sudo() {
     if ! command -v sudo >/dev/null 2>&1; then
         echo "sudo is required for package and udev setup." >&2
@@ -47,7 +45,6 @@ if [[ -e /dev/i2c-0 ]] && [[ ! -r /dev/i2c-0 ]]; then
     getent group i2c >/dev/null || sudo groupadd i2c
     sudo usermod -aG i2c "$CURRENT_USER"
     sudo tee "$UDEV_RULE" >/dev/null <<'RULE'
-# Added by external-brightness installer
 SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"
 RULE
     sudo udevadm control --reload-rules || true
@@ -92,7 +89,6 @@ say "Installing GNOME Shell extension"
 EXT_UUID="external-brightness@almamun2b"
 EXT_ROOT="$HOME/.local/share/gnome-shell/extensions"
 EXT_DIR="$EXT_ROOT/$EXT_UUID"
-# Older installs used the local username as the UUID suffix; remove that copy.
 LEGACY_UUID="external-brightness@${CURRENT_USER}"
 if [[ "$LEGACY_UUID" != "$EXT_UUID" && -d "$EXT_ROOT/$LEGACY_UUID" ]]; then
     if command -v gnome-extensions >/dev/null 2>&1; then
@@ -130,6 +126,7 @@ mkdir -p "$EXT_DIR" "$AUTOSTART_DIR"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/metadata.json" "$EXT_DIR/metadata.json"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/extension.js" "$EXT_DIR/extension.js"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/prefs.js" "$EXT_DIR/prefs.js"
+install -m 0644 "$PROJECT_DIR/src/gnome_extension/monitor_utils.js" "$EXT_DIR/monitor_utils.js"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/README.md" "$EXT_DIR/README.md"
 install -m 0644 "$PROJECT_DIR/src/gnome_extension/brightness.py" "$EXT_DIR/brightness.py"
 mkdir -p "$EXT_DIR/schemas"

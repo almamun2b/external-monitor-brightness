@@ -58,6 +58,18 @@ class ScriptTests(unittest.TestCase):
         bundled = (EXTENSION / "brightness.py").read_bytes()
         self.assertEqual(core, bundled)
 
+    def test_extension_uses_shared_monitor_helpers(self):
+        utility = (EXTENSION / "monitor_utils.js").read_text()
+        extension = (EXTENSION / "extension.js").read_text()
+        prefs = (EXTENSION / "prefs.js").read_text()
+        self.assertIn("var clampPercent =", utility)
+        self.assertIn("var monitorId =", utility)
+        self.assertIn("var makeMonitor =", utility)
+        self.assertIn("Me.imports.monitor_utils", extension)
+        self.assertIn("Me.imports.monitor_utils", prefs)
+        self.assertNotIn("function clampPercent(", extension)
+        self.assertNotIn("function clampPercent(", prefs)
+
     def test_professional_source_layout_exists(self):
         for path in (
             CORE / "__init__.py",
@@ -66,6 +78,7 @@ class ScriptTests(unittest.TestCase):
             CORE / "core.py",
             CORE / "gui.py",
             EXTENSION / "extension.js",
+            EXTENSION / "monitor_utils.js",
             EXTENSION / "metadata.json",
             SCRIPTS / "sync-extension-cli.sh",
             ROOT / "Makefile",
@@ -129,7 +142,6 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("generation !== monitor.generation", extension)
         self.assertIn("RETRY_MAX_MS", extension)
         self.assertIn("anyMenuOpen()", extension)
-        # applyState must never cancel a pending user change.
         apply_state = extension.split("function applyState", 1)[1].split("\nfunction ", 1)[0]
         self.assertNotIn("debounceId", apply_state)
 
@@ -196,6 +208,7 @@ class ScriptTests(unittest.TestCase):
         for script in ("scripts/install.sh", "scripts/build-extension-zip.sh"):
             text = (ROOT / script).read_text()
             self.assertIn(name, text, script)
+            self.assertIn("monitor_utils.js", text, script)
             self.assertIn("glib-compile-schemas", text, script)
         install = (ROOT / "debian" / "install").read_text()
         self.assertIn(f"src/gnome_extension/schemas/{name}", install)
@@ -209,7 +222,6 @@ class ScriptTests(unittest.TestCase):
         self.assertNotIn("Increase", extension)
         self.assertNotIn("Decrease", extension)
         self.assertNotIn("function stepBrightness", extension)
-        # Every CLI call for a monitor is addressed with --display <key>.
         self.assertIn("['--display', monitor.key]", extension)
         self.assertIn("runCli(['list']", extension)
         self.assertIn("function reconcile(displays)", extension)
@@ -217,7 +229,6 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("monitors = null;\n}", extension)
         self.assertIn("function addQuickRows()", extension)
         self.assertIn("function addPanelRows()", extension)
-        # Each monitor has its own request state; none is shared globally.
         for name in ("lastPercent", "pendingPercent", "setInFlight", "getInFlight", "debounceId"):
             self.assertNotIn(f"\nlet {name}", extension)
         self.assertIn("monitors.size > 1 ? monitor.label : DEFAULT_TITLE", extension)
@@ -267,7 +278,7 @@ class ScriptTests(unittest.TestCase):
         install = (ROOT / "debian" / "install").read_text()
         rules = (ROOT / "debian" / "rules").read_text()
         extension_dir = f"usr/share/gnome-shell/extensions/{EXT_UUID}/"
-        for name in ("extension.js", "prefs.js", "metadata.json", "README.md"):
+        for name in ("extension.js", "prefs.js", "monitor_utils.js", "metadata.json", "README.md"):
             self.assertIn(f"src/gnome_extension/{name} {extension_dir}", install)
         self.assertIn(
             'install -m 0755 src/external_brightness/core.py "$(EXT_DIR)/brightness.py"',
@@ -291,7 +302,6 @@ class ScriptTests(unittest.TestCase):
         self.assertIn(f'"{EXT_UUID}"', (SCRIPTS / "uninstall.sh").read_text())
         control = (ROOT / "debian" / "control").read_text()
         self.assertIn(f"Homepage: {metadata['url']}", control)
-        # The UUID must never come from the build or login user.
         for path in (
             ROOT / "debian" / "rules",
             SCRIPTS / "build-deb.sh",
@@ -361,7 +371,6 @@ class ScriptTests(unittest.TestCase):
         active = [line for line in rules.splitlines() if line and not line.startswith("#")]
         self.assertTrue(active)
         for line in active:
-            # Graphics-card buses only, and only for the logged-in user.
             self.assertIn('ATTRS{class}=="0x03', line)
             self.assertIn('TAG+="uaccess"', line)
             self.assertNotIn("MODE=", line)
@@ -382,7 +391,6 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("noticeSource.disconnect(noticeSignalId)", extension)
 
     def test_release_versions_match(self):
-        # The release workflow tags v<debian version>, so all of these must agree.
         debian = (ROOT / "debian" / "changelog").read_text().split("(", 1)[1].split(")", 1)[0]
         init = (CORE / "__init__.py").read_text()
         self.assertIn(f'__version__ = "{debian}"', init)

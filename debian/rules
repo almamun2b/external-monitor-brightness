@@ -6,7 +6,6 @@ EXT_DIR = debian/external-monitor-brightness/usr/share/gnome-shell/extensions/$(
 %:
 	dh $@
 
-# The upstream `make clean` also deletes dist/, which holds the build outputs.
 override_dh_auto_clean:
 	find . -path ./.git -prune -o -type d -name __pycache__ -prune -exec rm -rf {} +
 

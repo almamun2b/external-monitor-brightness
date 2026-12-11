@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-11
+
+### Changed
+
+- Split shared monitor value helpers from the GNOME Shell entry point and tightened
+  signal cleanup for a clearer, easier-to-maintain extension lifecycle.
+
 ## [0.3.3] - 2026-12-08
 
 ### Fixed

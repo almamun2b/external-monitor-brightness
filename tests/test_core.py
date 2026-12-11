@@ -12,7 +12,7 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
-import external_brightness.core as core  # noqa: E402
+import external_brightness.core as core
 
 _ISOLATION = []
 
@@ -30,7 +30,6 @@ def setUpModule():
         patcher = mock.patch.object(core, name, value)
         patcher.start()
         _ISOLATION.append(patcher)
-    # Gamma tests assume an X11 session, whatever session runs the tests.
     session = mock.patch.dict(os.environ, {"XDG_SESSION_TYPE": "x11"})
     session.start()
     _ISOLATION.append(session)
@@ -391,7 +390,6 @@ class DiscoveryCacheTests(unittest.TestCase):
         self.assertEqual(displays, [self.display])
 
     def test_result_without_ddc_monitor_is_not_cached(self):
-        # e.g. right after login, before the monitor answers DDC/CI
         gamma = gamma_display()
         with self.detect(([gamma], [], True), ([self.display], [], True)) as discover:
             first, _, first_meta = core.load_discovery()

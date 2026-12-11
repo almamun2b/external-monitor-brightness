@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Set a new release version in every file that carries one.
-# Usage: ./scripts/bump-version.sh 0.4.0
-#
-# Write the release notes under "## [Unreleased]" in CHANGELOG.md first; they
-# become the notes of the GitHub Release.
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"

@@ -1,4 +1,2 @@
-# Let the logged-in user talk DDC/CI to monitors: I2C buses of graphics cards
-# only (PCI display classes), not the SMBus or other I2C devices.
 SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x030000", TAG+="uaccess"
 SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x038000", TAG+="uaccess"
